@@ -1,0 +1,43 @@
+{
+  "copy": [
+    ".claude/shared-files.json",
+    ".claude/rules/shared/shared-files.md",
+    ".claude/hooks/protect-shared-files.sh",
+    ".claude/rules/shared/architecture-md-maintenance.md",
+    ".claude/rules/shared/claude-md-maintenance.md",
+    ".claude/rules/shared/decisions-maintenance.md",
+    ".claude/rules/shared/gitkeep.md",
+    ".claude/rules/shared/plans-maintenance.md",
+    ".claude/rules/shared/tech-debt-maintenance.md",
+    ".claude/skills/tech-debt-tracker",
+    ".claude/skills/doc-gardening",
+    ".claude/agents/rule-tester.md",
+    ".claude/hooks/rule-tester-guard.sh",
+    ".claude/rules/shared/hooks-authoring.md",
+    ".claude/rules/shared/scripts-authoring.md",
+    ".claude/hooks/check-docs-hook.sh",
+    ".claude/hooks/record-check.sh",
+    ".lefthook/pre-commit/check-docs.sh",
+    ".lefthook/pre-commit/check-plan-completion.sh",
+    ".lefthook/pre-commit/check-links.sh",
+    ".lefthook/pre-commit/lib/index.sh",
+    ".claude/skills/plan-completion/scripts/lib/markdown.jq",
+    ".github/pull_request_template.md",
+    ".github/ISSUE_TEMPLATE/task.md",
+    ".github/COMMIT_CONVENTION"
+  ],
+  "delete": [
+    {"path": ".claude/skills/execution-plan", "repos": ["tascon-frontend"]},
+    {"path": ".claude/hooks/plan-worktree-check.sh", "repos": ["tascon-frontend"]},
+    {"path": ".claude/skills/gh-stack", "repos": ["tascon-backend", "tascon-frontend"]},
+    {"path": ".claude/skills/project-setup", "repos": ["tascon-backend", "tascon-frontend"]},
+    {"path": ".claude/rules/architecture-md-maintenance.md", "replaced_by": ".claude/rules/shared/architecture-md-maintenance.md"},
+    {"path": ".claude/rules/claude-md-maintenance.md", "replaced_by": ".claude/rules/shared/claude-md-maintenance.md"},
+    {"path": ".claude/rules/decisions-maintenance.md", "replaced_by": ".claude/rules/shared/decisions-maintenance.md"},
+    {"path": ".claude/rules/gitkeep.md", "replaced_by": ".claude/rules/shared/gitkeep.md"},
+    {"path": ".claude/rules/plans-maintenance.md", "replaced_by": ".claude/rules/shared/plans-maintenance.md"},
+    {"path": ".claude/rules/tech-debt-maintenance.md", "replaced_by": ".claude/rules/shared/tech-debt-maintenance.md"},
+    {"path": ".claude/rules/hooks-authoring.md", "replaced_by": ".claude/rules/shared/hooks-authoring.md"},
+    {"path": ".claude/rules/scripts-authoring.md", "replaced_by": ".claude/rules/shared/scripts-authoring.md"}
+  ]
+}
