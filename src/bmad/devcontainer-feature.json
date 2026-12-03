@@ -12,7 +12,7 @@
         "latest",
         "6.12.4"
       ],
-      "default": "latest",
+      "default": "6.12.4",
       "description": "Exact stable BMAD version, or latest to resolve the official npm stable tag at image build time."
     },
     "modules": {
