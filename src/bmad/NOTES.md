@@ -16,7 +16,7 @@ Following the existing `claude-mem`/`bruno-cli` approach, this Feature owns depe
 
 | Tool | Reuse requirement | Missing/older version |
 | --- | --- | --- |
-| Node.js / npm | Node 20.x >=20.12.0 or >=22, and working npm | Private Node 22.16.0 distribution, with SHA-256 verification |
+| Node.js / npm | Node 20.x >=20.12.0 or >=22, and working npm | Private Node 22.23.5 distribution, with SHA-256 verification |
 | Python | Python >=3.11 | Private CPython 3.11.14, installed by uv during the image build |
 | uv | >=0.9.5 | Private uv 0.9.5 distribution, with SHA-256 verification |
 | Git | >=2.25 | Install the distribution's `git` package; fail if the remote user's selected Git is still too old/inaccessible |
