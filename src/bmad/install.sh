@@ -55,9 +55,9 @@ case "$(uname -m)" in
 esac
 if ! version_ok node 20.12.0 || ! user_run node -e 'const m=Number(process.versions.node.split(".")[0]); process.exit(m === 20 || m >= 22 ? 0 : 1)' \
 	|| ! user_run npm --version >/dev/null 2>&1; then
-	asset="node-v22.23.5-linux-${node_arch}.tar.xz"
-	curl -fsSL "https://nodejs.org/dist/v22.23.5/$asset" -o "$work/$asset"
-	curl -fsSL https://nodejs.org/dist/v22.23.5/SHASUMS256.txt -o "$work/sums"
+	asset="node-v22.16.0-linux-${node_arch}.tar.xz"
+	curl -fsSL "https://nodejs.org/dist/v22.16.0/$asset" -o "$work/$asset"
+	curl -fsSL https://nodejs.org/dist/v22.16.0/SHASUMS256.txt -o "$work/sums"
 	(cd "$work" && grep " $asset\$" sums | sha256sum -c -)
 	mkdir -p "$ROOT/node"
 	tar -xJf "$work/$asset" -C "$ROOT/node" --strip-components=1 --no-same-owner
