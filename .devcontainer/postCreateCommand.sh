@@ -14,5 +14,10 @@ if ! gh auth status > /dev/null 2>&1; then
 	echo 'GitHub CLI is not logged in. Log in with "gh auth login --with-token < <token file>".'
 fi
 
+echo 'Setting up git-spice...'
+# Stop git-spice from adding a stack navigation comment to pull requests.
+# .git/config is shared by every worktree, so setting it once here is enough.
+git config --local spice.submit.navigationComment false
+
 echo 'Setting up Dev Container CLI...'
 npm install -g @devcontainers/cli
