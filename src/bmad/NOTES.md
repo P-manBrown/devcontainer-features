@@ -1,6 +1,6 @@
 ## Versions and dependencies
 
-`version` accepts an exact stable BMAD version or `latest` (default). `latest` resolves the official npm stable tag once at image build time. There is no Feature-specific allowlist of BMAD versions. An uncached rebuild can obtain a newer stable release without a Feature update; restarts and project setup reuse the release already installed in the image.
+`version` accepts an exact stable BMAD version or `latest`; the default is `6.12.4`, because BMAD 7.x no longer accepts the installer options this Feature uses. `latest` resolves the official npm stable tag once at image build time. There is no Feature-specific allowlist of BMAD versions. An uncached rebuild can obtain a newer stable release without a Feature update; restarts and project setup reuse the release already installed in the image.
 
 The selected release's official installer and bundled module registry select TEA, including any compatibility pin published by BMAD. For example, the 6.12.3 and 6.12.4 registries select TEA 1.27.2. During the image build, the Feature performs a template installation and records the actual stable Core/BMM and TEA versions. Runtime project setup uses those exact versions and explicitly pins the recorded TEA release, so TEA cannot independently float to a newer release at container startup.
 

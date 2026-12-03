@@ -5,7 +5,7 @@ set -euo pipefail
 USER_NAME="${_REMOTE_USER}"
 USER_HOME="${_REMOTE_USER_HOME}"
 ROOT=/usr/local/share/bmad-feature
-VERSION="${VERSION:-latest}"
+VERSION="${VERSION:-6.12.4}"
 MODULES="${MODULES:-bmm}"
 TOOLS="${TOOLS:-codex}"
 COMMUNICATIONLANGUAGE="${COMMUNICATIONLANGUAGE:-Japanese}"
