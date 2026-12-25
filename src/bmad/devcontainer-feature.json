@@ -1,6 +1,6 @@
 {
   "id": "bmad",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "name": "BMAD Method",
   "description": "Install BMAD Core/BMM and optional compatible TEA with project-scoped skills.",
   "documentationURL": "https://github.com/P-manBrown/devcontainer-features/tree/main/src/bmad",
@@ -12,7 +12,7 @@
         "latest",
         "6.12.4"
       ],
-      "default": "latest",
+      "default": "6.12.4",
       "description": "Exact stable BMAD version, or latest to resolve the official npm stable tag at image build time."
     },
     "modules": {
