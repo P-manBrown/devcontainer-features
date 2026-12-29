@@ -14,7 +14,7 @@ status: approved
 trace:
   upstream:
     - path: docs/design/specs/release-workflow-app-token/design-candidate.md
-      hash: sha256:e06b0046d2b376f26ddadb8ae5a1dc76eec5b9a3383559c907b03e9d1fe604cd
+      hash: sha256:0775fb395918cc2c6cc5a3272a60e4e0cfbf0d0df83ecfa8255d999c1a81e547
       ids: [REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, REQ-008, REQ-009, REQ-010]
     - path: beads/df-f6m
       hash: bead:df-f6m
@@ -41,62 +41,62 @@ trace:
       status: covered
 ---
 
-# Requirements: release workflow runs on push and uses a GitHub App token
+# Requirements: release workflowをpushで動かし、GitHub App tokenを使う
 
-- Workflow root: `df-1or` (superpowers-build). Source request: `df-f6m` (input convoy `df-826`).
-- Producer lane: `df-4cv` (requirements.write-requirements-spec), iteration 1, attempt 1.
-- Approved design: `docs/design/specs/release-workflow-app-token/design-candidate.md`, Approach A. It was approved autonomously by lane `df-xpn`.
-- Design-doc mirror: none. This artifact already lives under the repository's own spec location (`docs/design/specs/`). A second copy under `docs/superpowers/specs/` would add a directory the repository does not use. This lane commits nothing.
+- Workflow root: `df-1or`（superpowers-build）。依頼元: `df-f6m`（input convoy `df-826`）。
+- 作成したlane: `df-4cv`（requirements.write-requirements-spec）、iteration 1、attempt 1。
+- 承認済み設計: `docs/design/specs/release-workflow-app-token/design-candidate.md`のApproach A。lane `df-xpn`が自律的に承認した。
+- 設計文書の写し: なし。この文書は、すでにリポジトリのspecの置き場所（`docs/design/specs/`）にある。`docs/superpowers/specs/`にも置くと、リポジトリが使っていないディレクトリが増える。このlaneは何もコミットしない。
 
 ## Coverage
 
-| ID | Requirement | Status |
-|----|-------------|--------|
-| REQ-001 | `on:` keeps `workflow_dispatch:` and adds `push` on `main` for `src/**` except `src/**/README.md` | covered |
-| REQ-002 | The first step of `deploy` creates the App token with the exact action SHA, id and inputs | covered |
-| REQ-003 | `actions/checkout@v3` gets `token: ${{ steps.app-token.outputs.token }}` | covered |
-| REQ-004 | "Create PR for Documentation" uses `GH_TOKEN` from the App token and has no `GITHUB_TOKEN` | covered |
-| REQ-005 | "Publish Features" keeps `GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}` | covered |
-| REQ-006 | Nothing else changes: `release.yaml` and the three documents of this change only, and every other line of `release.yaml` stays byte-for-byte | covered |
-| REQ-007 | The checks in the flow: YAML parse, `actionlint` when it can be obtained, and the diff checks | covered |
-| REQ-008 | One `ci` branch on `main`, not stacked, with one `ci:` commit for `release.yaml` and `docs:` commits for the documents; one English PR that is open, not a draft and not merged | covered |
-| REQ-009 | The PR's Testing section lists the checks run in the flow and the checks to do after merge | covered |
-| REQ-010 | The PR's Notes section asks the human to confirm the App, the variable and the secret; no values are read | covered |
+| ID | 要件 | Status |
+|----|------|--------|
+| REQ-001 | `on:`に`workflow_dispatch:`を残し、`main`への`push`を足す。対象は`src/**`で、`src/**/README.md`は除く | covered |
+| REQ-002 | `deploy`の最初のステップでApp tokenを作る。actionのSHA、id、入力は指定どおり | covered |
+| REQ-003 | `actions/checkout@v3`に`token: ${{ steps.app-token.outputs.token }}`を渡す | covered |
+| REQ-004 | 「Create PR for Documentation」はApp tokenの`GH_TOKEN`を使い、`GITHUB_TOKEN`を持たない | covered |
+| REQ-005 | 「Publish Features」は`GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`のまま | covered |
+| REQ-006 | ほかは変えない。変えるのは`release.yaml`とこの変更の文書3つだけで、`release.yaml`のほかの行はバイト単位で同じ | covered |
+| REQ-007 | flowの中の確認: YAMLのparse、取得できれば`actionlint`、diffの確認 | covered |
+| REQ-008 | `main`から切った`ci`ブランチを1つ（スタックしない）。`release.yaml`の`ci:`コミットを1つと、文書の`docs:`コミット。英語のPRを1つ、openで、draftでなく、マージしない | covered |
+| REQ-009 | PRのTestingに、flowの中で行った確認と、マージ後に行う確認を書く | covered |
+| REQ-010 | PRのNotesで、App、variable、secretの確認を人間に頼む。値は読まない | covered |
 
 ## Problem Statement
 
-`.github/workflows/release.yaml` only runs when someone starts it by hand (`workflow_dispatch`). It uses `GITHUB_TOKEN` to push the generated docs branch and open the docs PR. GitHub does not start other workflows for pushes or PRs made with `GITHUB_TOKEN`, so the automated docs PR gets no PR checks. The human asked (2026-12-27 00:07 JST, quoted in `df-f6m`) for one PR against `main` that changes four things:
+`.github/workflows/release.yaml`は、誰かが手動で起動したとき（`workflow_dispatch`）にしか動かない。また、生成したdocsのブランチのpushとdocs PRの作成に`GITHUB_TOKEN`を使っている。`GITHUB_TOKEN`で行ったpushやPRでは、GitHubがほかのworkflowを起動しないので、自動のdocs PRではPRチェックが動かない。人間は、次の4点を変える`main`へのPRを1つ作るよう依頼した（2026-12-27 00:07 JST、`df-f6m`に引用）。
 
-1. The workflow also runs on pushes to `main` that change `src/`. Generated READMEs do not count.
-2. The workflow creates a GitHub App token.
-3. The checkout uses that token.
-4. The docs PR step uses that token.
+1. `src/`を変える`main`へのpushでも、workflowを動かす。生成されたREADMEは対象にしない。
+2. workflowでGitHub App tokenを作る。
+3. checkoutでそのtokenを使う。
+4. docs PRのステップでそのtokenを使う。
 
-The PR stays open for the human's review.
+PRは、人間がレビューするまでopenのままにする。
 
 ## W6H
 
-| Question | Answer |
-|----------|--------|
-| Who | Maintainers who release the features in this repository. The implementation lane makes the change, and the human reviews the PR. The GitHub App behind `vars.DOCS_APP_ID` / `secrets.DOCS_APP_PRIVATE_KEY` pushes the docs branch and opens the docs PR. |
-| What | Four edits to `.github/workflows/release.yaml` (REQ-001 to REQ-004). The PR also adds the requirements, the design candidate and the plan under `docs/design/`. Nothing else changes (REQ-005, REQ-006). |
-| When | After the merge, the workflow runs on every push to `main` that changes a non-README file under `src/`, and it can still be started by hand. The PR is made now. |
-| Where | `.github/workflows/release.yaml`, plus the three documents under `docs/design/`. The PR is on a new branch cut from `main` (currently `53ae47f`), with PR base `main`. |
-| Why | Releases start on their own when features change. The docs PR is made by the App, so its PR checks (`validate.yml`, `semantic-pull-request.yml`, `test.yaml`) run. Excluding `src/**/README.md` stops the merged docs PR from starting another release. |
-| Which | Approach A of the design: the four edits made literally. Approach B (also upgrading or pinning other actions, tidying whitespace) and Approach C (the App token for "Publish Features" too) are rejected. |
-| How | Edit the file, run the checks in REQ-007, then commit, push and open the PR with the repository's `git-spice-workflow` skill (REQ-008), with a PR body as in REQ-009 and REQ-010. |
+| 問い | 答え |
+|------|------|
+| Who | このリポジトリのfeatureをリリースするメンテナー。変更は実装laneが行い、PRは人間がレビューする。docsのブランチのpushとdocs PRの作成は、`vars.DOCS_APP_ID` / `secrets.DOCS_APP_PRIVATE_KEY`のGitHub Appが行う。 |
+| What | `.github/workflows/release.yaml`への4か所の編集（REQ-001〜REQ-004）。PRには、`docs/design/`の下の要件・設計の候補・計画も足す。ほかは変えない（REQ-005、REQ-006）。 |
+| When | マージ後は、`src/`の下のREADME以外のファイルを変える`main`へのpushのたびにworkflowが動く。手動でも引き続き起動できる。PRは今作る。 |
+| Where | `.github/workflows/release.yaml`と、`docs/design/`の下の文書3つ。PRは`main`（現在は`53ae47f`）から切った新しいブランチで、baseは`main`。 |
+| Why | featureが変わると、リリースが自動で始まるようになる。docs PRをAppが作るので、PRチェック（`validate.yml`、`semantic-pull-request.yml`、`test.yaml`）が動く。`src/**/README.md`を除くので、docs PRをマージしても次のリリースは始まらない。 |
+| Which | 設計のApproach A（4か所の編集を文字どおりに行う）。Approach B（ほかのactionの更新や固定、空白の整理も行う）とApproach C（「Publish Features」にもApp tokenを使う）は採らない。 |
+| How | ファイルを編集し、REQ-007の確認を行う。その後、リポジトリの`git-spice-workflow` skillに従ってコミット、push、PRの作成を行う（REQ-008）。PRの本文はREQ-009とREQ-010のとおりにする。 |
 
 ## User Stories
 
-- US-1: As a maintainer, when I merge a change to a feature under `src/` into `main`, I want the release workflow to start by itself, so I do not have to start it by hand. (REQ-001)
-- US-2: As a maintainer, I want merging the automated docs PR (which only changes `src/**/README.md`) not to start another release, so releases do not loop. (REQ-001)
-- US-3: As a maintainer, I want the automated docs PR to be pushed and opened by the GitHub App, so its PR checks run like on any other PR. (REQ-002, REQ-003, REQ-004)
-- US-4: As a maintainer, I want feature publishing to keep using `GITHUB_TOKEN` with the job's `packages: write`, so publishing to GHCR works as before. (REQ-005)
-- US-5: As the reviewing human, I want one small PR against `main` with only these four edits and the documents that describe them, and Testing and Notes sections that say what to check after the merge and what I must confirm, so I can review and merge it safely. (REQ-006 to REQ-010)
+- US-1: メンテナーとして、`src/`の下のfeatureの変更を`main`にマージしたら、release workflowが自動で始まってほしい。手動で起動せずに済むようにするため。（REQ-001）
+- US-2: メンテナーとして、自動のdocs PR（`src/**/README.md`だけを変える）をマージしても、次のリリースが始まらないでほしい。リリースがループしないようにするため。（REQ-001）
+- US-3: メンテナーとして、自動のdocs PRのpushと作成をGitHub Appが行ってほしい。ほかのPRと同じようにPRチェックが動くようにするため。（REQ-002、REQ-003、REQ-004）
+- US-4: メンテナーとして、featureの公開では、ジョブの`packages: write`を持つ`GITHUB_TOKEN`を使い続けてほしい。GHCRへの公開がこれまでどおり動くようにするため。（REQ-005）
+- US-5: レビューする人間として、この4か所の編集とそれを説明する文書だけの、`main`への小さなPRが1つほしい。TestingとNotesには、マージ後に確かめることと、自分が確認すべきことを書いてほしい。安全にレビューとマージができるようにするため。（REQ-006〜REQ-010）
 
 ## Technical Stories
 
-- TS-1: Edit `.github/workflows/release.yaml` so that, after the edit, the parts below read exactly as shown. Every line not shown here keeps its current bytes, including line 22, which is 10 spaces after `generate-docs: "true"`. Leave the `run:` body of "Create PR for Documentation" as it is. (REQ-001 to REQ-006)
+- TS-1: `.github/workflows/release.yaml`を編集し、編集後に下の部分がこのとおりになるようにする。ここに示していない行は、今のバイトのまま残す。`generate-docs: "true"`の次の、スペース10個だけの22行目も残す。「Create PR for Documentation」の`run:`の本体も変えない。（REQ-001〜REQ-006）
 
   ```yaml
   name: "Release dev container features & Generate Documentation"
@@ -143,120 +143,120 @@ The PR stays open for the human's review.
             # unchanged: the current run body, byte-for-byte
   ```
 
-  The only lines this adds or replaces are the `push:` block (3 lines added), the App token step and one blank line after it (6 lines added), the checkout `with:`/`token:` pair (2 lines added), and the docs PR env line (1 line replaced). So `git diff --numstat main -- .github/workflows/release.yaml` gives `12	1`.
-- TS-2: Run the checks in REQ-007 on the edited file before committing.
-- TS-3: Follow the repository's `git-spice-workflow` skill:
-  1. From `main`, create one new branch with `git-spice branch create --no-commit`.
-  2. Commit `release.yaml` as one `ci:` commit, and the documents under `docs/design/` as separate `docs:` commits, with `git-spice commit create`. Show the Japanese translation of each message before committing, as the skill asks.
-  3. Submit the branch as one PR against `main`.
+  足す行と置き換える行は、`push:`のブロック（3行追加）、App tokenのステップとその後の空行1つ（6行追加）、checkoutの`with:`と`token:`（2行追加）、docs PRのenvの行（1行置き換え）だけ。したがって、`git diff --numstat main -- .github/workflows/release.yaml`は`12	1`になる。
+- TS-2: コミットの前に、編集したファイルに対してREQ-007の確認を行う。
+- TS-3: リポジトリの`git-spice-workflow` skillに従う。
+  1. `main`から、`git-spice branch create --no-commit`で新しいブランチを1つ作る。
+  2. `git-spice commit create`で、`release.yaml`を1つの`ci:`コミットにし、`docs/design/`の下の文書を別の`docs:`コミットにする。skillのルールどおり、コミットの前に各メッセージの日本語訳を示す。
+  3. ブランチを、`main`への1つのPRとしてsubmitする。
 
-  Prefix every network `git`, `git-spice` and read-only `gh` command with `$GC_CITY/assets/bin/net-retry` (City rule 4). (REQ-008)
+  ネットワークを使う`git`、`git-spice`、読み取りだけの`gh`のコマンドには、すべて前に`$GC_CITY/assets/bin/net-retry`を付ける（City rule 4）。（REQ-008）
 
 ## Behavior Requirements
 
-- REQ-001: `on:` contains both of these and nothing else:
-  - `workflow_dispatch:`, on its current line;
-  - `push:`, added right after it, with `branches: [main]` and `paths: ['src/**', '!src/**/README.md']`, in that pattern order.
+- REQ-001: `on:`には次の2つだけがある。
+  - `workflow_dispatch:`。今の行のまま。
+  - `push:`。その直後に足す。`branches: [main]`と`paths: ['src/**', '!src/**/README.md']`を持ち、パターンはこの順にする。
 
-  The negation pattern comes last, so a push that changes only files matching `src/**/README.md` does not start the workflow.
-- REQ-002: The first item of `jobs.deploy.steps` is:
-  - `uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0`, with this SHA and comment exactly;
-  - `id: app-token`;
-  - `with.app-id: ${{ vars.DOCS_APP_ID }}`;
-  - `with.private-key: ${{ secrets.DOCS_APP_PRIVATE_KEY }}`.
+  否定のパターンが最後にあるので、`src/**/README.md`に当たるファイルだけを変えるpushでは、workflowは動かない。
+- REQ-002: `jobs.deploy.steps`の最初の項目は次のとおり。
+  - `uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0`。SHAとコメントはこのとおりにする。
+  - `id: app-token`
+  - `with.app-id: ${{ vars.DOCS_APP_ID }}`
+  - `with.private-key: ${{ secrets.DOCS_APP_PRIVATE_KEY }}`
 
-  It has no `name:` key and no other inputs.
-- REQ-003: The `actions/checkout@v3` step stays the second step. Its version is unchanged, and it has `with.token: ${{ steps.app-token.outputs.token }}` and no other inputs.
-- REQ-004: The env of "Create PR for Documentation" is exactly `GH_TOKEN: ${{ steps.app-token.outputs.token }}`. `GITHUB_TOKEN` is gone from that step. The step's `name`, `id` and `run` body are unchanged.
-- REQ-005: "Publish Features" is unchanged, including `env.GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`. It does not use the App token.
-- REQ-006: No other change:
-  - `git diff --name-only main...<new branch>` lists only `.github/workflows/release.yaml` and the three documents of this change: `docs/design/plans/active/release-workflow-app-token.md`, `docs/design/specs/release-workflow-app-token/design-candidate.md` and `docs/design/specs/release-workflow-app-token/requirements.md`.
-  - In `release.yaml`, the only added or removed lines are those listed in TS-1. That covers the workflow `name`, the job `if:` guard, `runs-on`, `permissions` (`contents: write`, `pull-requests: write`, `packages: write`), `devcontainers/action@v1`, `actions/checkout@v3`, the trailing-space line 22 and the `run:` body.
-  - Other workflows, other docs and feature sources do not change.
-- REQ-007: Before the commit, the implementation lane runs these checks on the edited file:
-  1. YAML parse: `python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' .github/workflows/release.yaml` exits 0 (PyYAML 6.0.3 is available).
-  2. Structure check: a script loads the YAML and asserts REQ-001 to REQ-005 field by field. PyYAML reads the `on` key as boolean `True`, so the script looks up `True` (or `'on'`).
-  3. `actionlint`, only if a released binary can be fetched into a scratch directory outside the repository without changing the repository or the devcontainer. It is not installed now. If it is run, it reports no errors for this file. If it cannot be obtained, the PR says it was not run.
-  4. Diff checks: `git diff --name-only main -- .github` and `git diff --numstat main -- .github` match REQ-006 and TS-1, and `git status --short` shows nothing staged or modified outside `release.yaml` (the documents under `docs/design/` may still be untracked; they are committed separately, see REQ-008).
-- REQ-008: Branch, commit and PR:
-  - One new branch is cut from `main` with git-spice and tracked with parent `main`. It is not stacked on another branch or PR. Its name starts with `ci/` and follows the skill's naming rules.
-  - All commits are made with `git-spice commit create`. Exactly one `ci:` commit holds the change to `release.yaml`. The three documents under `docs/design/` are added and corrected in separate `docs:` commits. The subject of the `ci:` commit is an English Conventional Commit of type `ci`. The `ci` type is chosen because that commit only touches GitHub Actions configuration and does not affect SemVer (skill: "type判断基準"). Example: `ci: run release on push to main and use a GitHub App token for the docs PR`. The body gives the reason: releases start by themselves when features change, and the docs PR made by the App gets PR checks.
-  - The PR title equals the subject of the `ci:` commit and passes the repository's semantic PR title check.
-  - The PR body is in English, contains no Japanese characters (checked by reading), and uses the sections of `.github/pull_request_template.md`:
-    - `Summary`;
-    - `Changes`: the final state of the four edits, each with why it exists, and the added documents; no development history;
-    - `Testing`: see REQ-009;
-    - `Related Documents`: `- ✅ Plan: docs/design/plans/active/release-workflow-app-token.md` and `- Spec: docs/design/specs/release-workflow-app-token/requirements.md`. The plan line has ✅ because this PR completes the plan.
-    - `Notes`: see REQ-010.
+  `name:`キーと、ほかの入力は持たない。
+- REQ-003: `actions/checkout@v3`のステップは2番目のままにする。版は変えない。`with.token: ${{ steps.app-token.outputs.token }}`を持ち、ほかの入力は持たない。
+- REQ-004: 「Create PR for Documentation」のenvは、`GH_TOKEN: ${{ steps.app-token.outputs.token }}`だけにする。このステップから`GITHUB_TOKEN`を無くす。ステップの`name`、`id`、`run`の本体は変えない。
+- REQ-005: 「Publish Features」は、`env.GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`を含めて変えない。App tokenは使わない。
+- REQ-006: ほかは変えない。
+  - `git diff --name-only main...<new branch>`に出るのは、`.github/workflows/release.yaml`と、この変更の文書3つだけ。文書は`docs/design/plans/active/release-workflow-app-token.md`、`docs/design/specs/release-workflow-app-token/design-candidate.md`、`docs/design/specs/release-workflow-app-token/requirements.md`。
+  - `release.yaml`で足す行と消す行は、TS-1に挙げたものだけ。workflowの`name`、ジョブの`if:`のガード、`runs-on`、`permissions`（`contents: write`、`pull-requests: write`、`packages: write`）、`devcontainers/action@v1`、`actions/checkout@v3`、空白だけの22行目、`run:`の本体は、どれも変えない。
+  - ほかのworkflow、ほかのdocs、featureのソースは変えない。
+- REQ-007: コミットの前に、実装laneが編集したファイルに対して次の確認を行う。
+  1. YAMLのparse: `python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' .github/workflows/release.yaml`がexit 0になる（PyYAML 6.0.3が使える）。
+  2. 構造の確認: スクリプトでYAMLを読み込み、REQ-001〜REQ-005をフィールドごとに確かめる。PyYAMLは`on`キーを真偽値の`True`として読むので、スクリプトは`True`（または`'on'`）を探す。
+  3. `actionlint`: リポジトリもdevcontainerも変えずに、リリース済みのバイナリをリポジトリの外の作業用ディレクトリに取得できるときだけ行う。今は入っていない。実行したときは、このファイルについてエラーを報告しない。取得できないときは、実行しなかったことをPRに書く。
+  4. diffの確認: `git diff --name-only main -- .github`と`git diff --numstat main -- .github`がREQ-006とTS-1に合う。`git status --short`で、`release.yaml`のほかにステージまたは変更されたファイルが無い（`docs/design/`の下の文書はuntrackedのままでもよい。別にコミットする。REQ-008を参照）。
+- REQ-008: ブランチ、コミット、PR。
+  - git-spiceで`main`から新しいブランチを1つ切り、親を`main`として追跡する。ほかのブランチやPRの上には積まない。名前は`ci/`で始め、skillの命名ルールに従う。
+  - コミットはすべて`git-spice commit create`で作る。`release.yaml`の変更は、ちょうど1つの`ci:`コミットに入れる。`docs/design/`の下の文書3つの追加と修正は、別の`docs:`コミットにする。`ci:`コミットのsubjectは、typeが`ci`の英語のConventional Commitにする。typeを`ci`にするのは、そのコミットがGitHub Actionsの設定だけを変え、SemVerに影響しないため（skillの「type判断基準」）。例: `ci: run release on push to main and use a GitHub App token for the docs PR`。bodyには理由を書く。featureが変わるとリリースが自動で始まること、Appが作るdocs PRではPRチェックが動くことの2つ。
+  - PRのタイトルは`ci:`コミットのsubjectと同じにし、リポジトリのPRタイトルのチェックに通るようにする。
+  - PRの本文は英語で書き、日本語の文字を含めない（読んで確かめる）。`.github/pull_request_template.md`の次のセクションを使う。
+    - `Summary`
+    - `Changes`: 4か所の編集の最終状態とそれぞれの理由、足した文書を書く。開発の経緯は書かない。
+    - `Testing`: REQ-009を参照。
+    - `Related Documents`: `- ✅ Plan: docs/design/plans/active/release-workflow-app-token.md`と`- Spec: docs/design/specs/release-workflow-app-token/requirements.md`。このPRでplanが終わるので、Plan行に✅を付ける。
+    - `Notes`: REQ-010を参照。
 
-    `Related Issues` is left out because there is no related issue.
-  - The PR base is `main`. The PR is not a draft (the human asked for it to be ready for review, and the skill has no draft rule). No reviewers are added. It stays open and is not merged.
-- REQ-009: The PR's Testing section reports:
-  - each check from REQ-007 that was run, with its result;
-  - each check that was not run, with the reason (for example, `actionlint` not obtainable);
-  - these post-merge checks, which can only be done after the merge:
-    - (a) a push to `main` that changes a non-README file under `src/` starts this workflow;
-    - (b) a push to `main` that changes only `src/**/README.md` does not start it;
-    - (c) the docs PR is opened by the GitHub App, and its PR checks run;
-    - (d) a manual `workflow_dispatch` run still works.
-- REQ-010: The PR's Notes section says that the human must confirm three things before or right after merging:
-  - `vars.DOCS_APP_ID` is set for this repository;
-  - `secrets.DOCS_APP_PRIVATE_KEY` is set for this repository;
-  - the App is installed on this repository with write access to contents and pull requests.
+    関連するissueは無いので、`Related Issues`は省く。
+  - PRのbaseは`main`。draftにしない（人間がレビューできる状態を求めており、skillにもdraftのルールが無い）。レビュアーは足さない。openのままにし、マージしない。
+- REQ-009: PRのTestingには次を書く。
+  - REQ-007の確認のうち、行ったものとその結果
+  - 行わなかったものとその理由（例: `actionlint`を取得できなかった）
+  - マージ後にしかできない、次の確認
+    - (a) `src/`の下のREADME以外のファイルを変える`main`へのpushで、このworkflowが始まる
+    - (b) `src/**/README.md`だけを変える`main`へのpushでは始まらない
+    - (c) docs PRをGitHub Appが作り、そのPRチェックが動く
+    - (d) `workflow_dispatch`による手動の実行が引き続き動く
+- REQ-010: PRのNotesには、マージの前か直後に人間が次の3つを確認する必要があると書く。
+  - `vars.DOCS_APP_ID`がこのリポジトリに設定されている
+  - `secrets.DOCS_APP_PRIVATE_KEY`がこのリポジトリに設定されている
+  - Appがこのリポジトリにインストールされ、contentsとpull requestsへの書き込み権限を持っている
 
-  The worker could not check these. The implementation lane does not try to read the values of the variable or the secret, by API or any other way.
+  これらはworkerには確かめられなかった。実装laneは、variableやsecretの値を、APIでもほかの方法でも読もうとしない。
 
 ## Example Mapping
 
-**Rule R1: the push trigger ignores generated READMEs (REQ-001).**
-- Example: a merge to `main` that changes `src/git-spice/install.sh` starts the workflow.
-- Example: a merge to `main` that changes `src/git-spice/install.sh` and `src/git-spice/README.md` starts the workflow, because one non-README path matches.
-- Counter-example: merging the automated docs PR, which changes only `src/*/README.md` files, does not start the workflow. If `'!src/**/README.md'` were missing, or placed before `'src/**'`, it would start it, and that fails.
-- Counter-example: a push to a branch other than `main` does not start it (`branches: [main]`). The job's `if:` guard also stays.
+**Rule R1: pushトリガーは、生成されたREADMEを無視する（REQ-001）。**
+- 例: `src/git-spice/install.sh`を変える`main`へのマージで、workflowが始まる。
+- 例: `src/git-spice/install.sh`と`src/git-spice/README.md`を変える`main`へのマージで、workflowが始まる。README以外のパスが1つ当たるため。
+- 反例: `src/*/README.md`だけを変える自動のdocs PRをマージしても、workflowは始まらない。`'!src/**/README.md'`が無いか、`'src/**'`より前にあると始まってしまい、不合格になる。
+- 反例: `main`以外のブランチへのpushでは始まらない（`branches: [main]`）。ジョブの`if:`のガードも残る。
 
-**Rule R2: the App token is created first and used by checkout and the docs PR only (REQ-002 to REQ-005).**
-- Example: step order is the App token step, checkout with `token`, "Publish Features" with `GITHUB_TOKEN`, then "Create PR for Documentation" with `GH_TOKEN`. `git push origin "$branch"` uses the App credential that checkout saved, and `gh pr create` reads `GH_TOKEN`.
-- Counter-example: the App token step placed after checkout. `steps.app-token.outputs.token` would be empty at checkout, which fails.
-- Counter-example: "Publish Features" switched to the App token (Approach C). This fails.
-- Counter-example: the docs PR step keeps `GITHUB_TOKEN` next to `GH_TOKEN`. This fails (REQ-004 says exactly `GH_TOKEN`).
+**Rule R2: App tokenは最初に作り、checkoutとdocs PRだけで使う（REQ-002〜REQ-005）。**
+- 例: ステップの順序は、App tokenのステップ、`token`を渡すcheckout、`GITHUB_TOKEN`を使う「Publish Features」、`GH_TOKEN`を使う「Create PR for Documentation」。`git push origin "$branch"`はcheckoutが保存したAppの認証情報を使い、`gh pr create`は`GH_TOKEN`を読む。
+- 反例: App tokenのステップをcheckoutの後に置く。checkoutの時点で`steps.app-token.outputs.token`が空になり、不合格。
+- 反例: 「Publish Features」をApp tokenに切り替える（Approach C）。不合格。
+- 反例: docs PRのステップで、`GH_TOKEN`の横に`GITHUB_TOKEN`を残す。不合格（REQ-004は`GH_TOKEN`だけと定めている）。
 
-**Rule R3: minimal diff (REQ-006).**
-- Example: `git diff --numstat main -- .github` shows `12	1	.github/workflows/release.yaml` and no other file.
-- Counter-example: `actions/checkout@v3` bumped to v4 or pinned by SHA, or line 22's trailing spaces removed (Approach B). This fails.
+**Rule R3: 最小のdiff（REQ-006）。**
+- 例: `git diff --numstat main -- .github`に`12	1	.github/workflows/release.yaml`だけが出て、ほかのファイルは出ない。
+- 反例: `actions/checkout@v3`をv4に上げる、SHAで固定する、または22行目の行末の空白を消す（Approach B）。不合格。
 
-**Rule R4: what can and cannot be verified before merge (REQ-007, REQ-009, REQ-010).**
-- Example: YAML parse and the structure check pass in the flow and are reported in Testing. Post-merge checks (a) to (d) are listed as still to do.
-- Example: `actionlint` cannot be fetched. Testing says it was not run and why, and the PR still goes ahead.
-- Counter-example: the lane calls the GitHub API to read the value of `vars.DOCS_APP_ID` or the secret. This fails (REQ-010).
+**Rule R4: マージ前に確かめられることと、確かめられないこと（REQ-007、REQ-009、REQ-010）。**
+- 例: YAMLのparseと構造の確認がflowの中で通り、Testingに書かれている。マージ後の確認(a)〜(d)は、これから行うこととして挙げられている。
+- 例: `actionlint`を取得できない。Testingに、実行しなかったこととその理由を書き、PRはそのまま進める。
+- 反例: laneがGitHub APIを呼び、`vars.DOCS_APP_ID`やsecretの値を読む。不合格（REQ-010）。
 
 ## Acceptance Criteria
 
-1. AC-1 (REQ-006): `git diff --name-only main...<new branch>` prints only `.github/workflows/release.yaml` and the three documents listed in REQ-006, and `git diff --numstat` gives `12	1` for `release.yaml`.
-2. AC-2 (REQ-001): in the parsed YAML, `on` has exactly the keys `workflow_dispatch` and `push`, and `on.push` equals `{branches: [main], paths: ['src/**', '!src/**/README.md']}`.
-3. AC-3 (REQ-002): `jobs.deploy.steps[0]` has `uses` equal to `actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510`, with the raw line ending in ` # v3.3.0`. It also has `id: app-token` and `with` equal to `{app-id: '${{ vars.DOCS_APP_ID }}', private-key: '${{ secrets.DOCS_APP_PRIVATE_KEY }}'}`, and no `name`.
-4. AC-4 (REQ-003): `jobs.deploy.steps[1]` is `uses: actions/checkout@v3` with `with` equal to `{token: '${{ steps.app-token.outputs.token }}'}`.
-5. AC-5 (REQ-004): the step named "Create PR for Documentation" has `env` equal to `{GH_TOKEN: '${{ steps.app-token.outputs.token }}'}`, and its `run` string is the same as on `main`.
-6. AC-6 (REQ-005, REQ-006): the step named "Publish Features" is the same as on `main`, including `env.GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`. The job's `if`, `runs-on` and `permissions` are the same as on `main`.
-7. AC-7 (REQ-007): the YAML parse and the structure check pass. `actionlint` either passes or is reported as not run, with the reason.
-8. AC-8 (REQ-008): git-spice tracks the new `ci/` branch with parent `main`, and the branch has exactly one `ci:` commit on top of `main`; its other commits are `docs:` commits that change only the documents listed in REQ-006. There is one open, non-draft, unmerged PR from that branch into `main`, with no reviewers that this work added. Its title equals the subject of the `ci:` commit. Its body is in English, has no Japanese characters, and has the template sections listed in REQ-008, with the plan path (marked ✅) and the spec path in `Related Documents`.
-9. AC-9 (REQ-009, REQ-010): the PR's Testing section has the in-flow results and post-merge checks (a) to (d). Its Notes section asks the human to confirm the variable, the secret and the App installation and permissions.
+1. AC-1（REQ-006）: `git diff --name-only main...<new branch>`に出るのは、`.github/workflows/release.yaml`とREQ-006に挙げた文書3つだけ。`git diff --numstat`は、`release.yaml`について`12	1`になる。
+2. AC-2（REQ-001）: parseしたYAMLで、`on`のキーは`workflow_dispatch`と`push`だけ。`on.push`は`{branches: [main], paths: ['src/**', '!src/**/README.md']}`と等しい。
+3. AC-3（REQ-002）: `jobs.deploy.steps[0]`の`uses`は`actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510`と等しく、元の行は` # v3.3.0`で終わる。`id: app-token`を持ち、`with`は`{app-id: '${{ vars.DOCS_APP_ID }}', private-key: '${{ secrets.DOCS_APP_PRIVATE_KEY }}'}`と等しい。`name`は無い。
+4. AC-4（REQ-003）: `jobs.deploy.steps[1]`は`uses: actions/checkout@v3`で、`with`は`{token: '${{ steps.app-token.outputs.token }}'}`と等しい。
+5. AC-5（REQ-004）: 「Create PR for Documentation」というステップの`env`は`{GH_TOKEN: '${{ steps.app-token.outputs.token }}'}`と等しく、`run`の文字列は`main`と同じ。
+6. AC-6（REQ-005、REQ-006）: 「Publish Features」というステップは、`env.GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`を含めて`main`と同じ。ジョブの`if`、`runs-on`、`permissions`も`main`と同じ。
+7. AC-7（REQ-007）: YAMLのparseと構造の確認が通る。`actionlint`は、通るか、実行しなかったことが理由とともに書かれている。
+8. AC-8（REQ-008）: git-spiceが新しい`ci/`ブランチを、`main`を親として追跡している。`main`の上に`ci:`コミットがちょうど1つあり、ほかのコミットは、REQ-006に挙げた文書だけを変える`docs:`コミット。そのブランチから`main`へのPRが1つあり、openで、draftでなく、マージされていない。この作業で足したレビュアーはいない。タイトルは`ci:`コミットのsubjectと同じ。本文は英語で、日本語の文字が無く、REQ-008に挙げたテンプレートのセクションがある。`Related Documents`には、planのパス（✅付き）とspecのパスがある。
+9. AC-9（REQ-009、REQ-010）: PRのTestingに、flowの中の確認の結果と、マージ後の確認(a)〜(d)がある。Notesで、variable、secret、Appのインストールと権限の確認を人間に頼んでいる。
 
 ## Out Of Scope
 
-- Upgrading or SHA-pinning `actions/checkout@v3` or `devcontainers/action@v1`, here or in `validate.yml`. This was sent to mayor as a proposal for the rig's `tech-debt-tracker`.
-- Changing job `permissions`, the `if:` guard, the workflow `name`, or the `run:` body of "Create PR for Documentation".
-- Using the App token for "Publish Features".
-- Removing the trailing-space line or making any other whitespace or formatting cleanup.
-- Touching other workflows, docs other than the three documents of this change, feature sources or the devcontainer.
-- Setting up or reading `vars.DOCS_APP_ID`, `secrets.DOCS_APP_PRIVATE_KEY`, or the App installation.
-- Proving before merge that the push trigger and App-token PR creation work (they are listed as post-merge checks instead).
-- Merging the PR.
-- A mirror of this spec under `docs/superpowers/specs/` (see the header).
+- `actions/checkout@v3`や`devcontainers/action@v1`の更新、SHAでの固定。このファイルでも`validate.yml`でも行わない。rigの`tech-debt-tracker`への提案として、mayorへ送ってある。
+- ジョブの`permissions`、`if:`のガード、workflowの`name`、「Create PR for Documentation」の`run:`の本体を変えること。
+- 「Publish Features」にApp tokenを使うこと。
+- 空白だけの行を消すことや、ほかの空白や書式の整理。
+- ほかのworkflow、この変更の文書3つ以外のdocs、featureのソース、devcontainerに触れること。
+- `vars.DOCS_APP_ID`、`secrets.DOCS_APP_PRIVATE_KEY`、Appのインストールを設定すること、または値を読むこと。
+- pushトリガーとApp tokenによるPRの作成が動くことを、マージ前に証明すること（代わりに、マージ後の確認として挙げる）。
+- PRのマージ。
+- このspecの写しを`docs/superpowers/specs/`に置くこと（冒頭を参照）。
 
 ## Open Questions
 
-None. The human's request in `df-f6m` gives every changed value literally, the base (`main`, not stacked) and the review-only outcome. Mayor's notes in `df-f6m` fix the scope (`release.yaml` is the only source file that changes), the PR handling and the verification split. The design's two recorded questions are settled here:
-- Draft: no. The human asked for the PR to be ready for review, and the skill has no draft rule (REQ-008).
-- Related Documents: the paths of the plan and this spec, because the PR includes them. The Gas City build flow puts the requirements, the design candidate and the plan in the PR (REQ-008).
+なし。`df-f6m`の人間の依頼は、変える値のすべて、base（`main`、スタックしない）、レビュー待ちで終えることを、文字どおりに指定している。`df-f6m`のmayorのメモは、範囲（変えるソースのファイルは`release.yaml`だけ）、PRの扱い、確認の分け方を決めている。設計に記録されていた2つの問いは、ここで決める。
+- draftにするか: しない。人間がレビューできる状態のPRを求めており、skillにもdraftのルールが無い（REQ-008）。
+- Related Documents: PRに含めるので、planとこのspecのパスを書く。Gas Cityのbuildの流れは、要件・設計の候補・計画をPRに入れる（REQ-008）。
 
-Workflow note, not a requirement: the `git-spice-workflow` skill says the repository has no PR template, but `.github/pull_request_template.md` exists. This spec follows the template file. The mismatch is outside this PR's scope and is sent to mayor as a tech-debt proposal.
+workflowについてのメモ（要件ではない）: `git-spice-workflow` skillはリポジトリにPRテンプレートが無いと書いているが、`.github/pull_request_template.md`は存在する。このspecはテンプレートのファイルに従う。この食い違いはこのPRの範囲外で、tech-debtの提案としてmayorへ送る。

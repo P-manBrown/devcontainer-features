@@ -1,94 +1,72 @@
-# Design candidate: release workflow uses push trigger and GitHub App token
+# 設計の候補: release workflowでpushトリガーとGitHub App tokenを使う
 
-- Build root bead: df-1or (superpowers-build)
-- Source request: df-f6m (input convoy df-826)
-- Brainstorm lane bead: df-92n (iteration 1, attempt 1)
-- Approval mode: autonomous
-- Approval status: **approved** (autonomous, approval lane df-xpn).
-  The original approval basis is below.
+- Build root bead: df-1or（superpowers-build）
+- 依頼元: df-f6m（input convoy df-826）
+- ブレインストーミングのlane bead: df-92n（iteration 1、attempt 1）
+- 承認の方式: 自律
+- 承認の状態: **承認済み**（自律、承認lane df-xpn）。元の承認の根拠は下に書く。
 
 ## Superpowers checklist (items 1-5)
 
-| # | Item | State |
-|---|------|-------|
-| 1 | Project context inspected | Done. Read `.github/workflows/release.yaml` (current), sibling workflows (`validate.yml`, `test.yaml`, `semantic-pull-request.yml`), `.github/pull_request_template.md`, `src/` layout (feature dirs with generated `README.md`), brainstorming `context.md`, request bead df-f6m. No `actionlint`/`yamllint` config or binary in the repo/devcontainer. |
-| 2 | Visual Companion decision | Not offered: no visual questions ahead. The change is a four-point text edit to one YAML file. |
-| 3 | Clarifying questions | None needed. The human's request gives every value literally (trigger, branch, paths, action SHA, step id, input names, var/secret names, which env to change and which not). Mayor's notes fix base branch, scope and PR handling. |
-| 4 | Approaches with tradeoffs | Done (section "Approaches"). |
-| 5 | Recommended design in sections | Done (section "Design"). |
+| # | 項目 | 状態 |
+|---|------|------|
+| 1 | プロジェクトの状況の調査 | 済み。`.github/workflows/release.yaml`（現在の版）、ほかのworkflow（`validate.yml`、`test.yaml`、`semantic-pull-request.yml`）、`.github/pull_request_template.md`、`src/`の構成（生成された`README.md`を持つfeatureのディレクトリ）、ブレインストーミングの`context.md`、依頼のbead df-f6mを読んだ。`actionlint`と`yamllint`は、設定もバイナリもリポジトリとdevcontainerに無い。 |
+| 2 | Visual Companionを使うかの判断 | 提案しない。見た目についての問いが無いため。変更は、1つのYAMLファイルの4か所のテキスト編集。 |
+| 3 | 確認の質問 | 不要。人間の依頼が、すべての値（トリガー、ブランチ、paths、actionのSHA、ステップのid、入力名、variableとsecretの名前、変えるenvと変えないenv）を文字どおりに指定している。mayorのメモが、baseのブランチ、範囲、PRの扱いを決めている。 |
+| 4 | 複数の案とトレードオフ | 済み（「Approaches」の節）。 |
+| 5 | 推奨する設計を節に分けて示す | 済み（「Design」の節）。 |
 
 ## Requested outcome
 
-A PR against `main` (not stacked on anything) that changes only
-`.github/workflows/release.yaml` so that:
+`main`へのPR（何の上にもスタックしない）で、`.github/workflows/release.yaml`だけを次のように変える。
 
-1. The workflow also runs on `push` to `main` when files under `src/` change,
-   excluding the generated `src/**/README.md`; `workflow_dispatch` stays.
-2. The `deploy` job's first step creates a GitHub App installation token
-   (`actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0`,
-   `id: app-token`, `app-id: ${{ vars.DOCS_APP_ID }}`,
-   `private-key: ${{ secrets.DOCS_APP_PRIVATE_KEY }}` — same shape as
-   dev-workflow-shared's `sync.yml`).
-3. `actions/checkout` receives `token: ${{ steps.app-token.outputs.token }}`.
-4. In "Create PR for Documentation", `env.GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`
-   is replaced by `GH_TOKEN: ${{ steps.app-token.outputs.token }}`.
-   "Publish Features" keeps `GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`.
+1. `src/`の下のファイルが変わったとき、`main`への`push`でもworkflowを動かす。生成された`src/**/README.md`は除く。`workflow_dispatch`は残す。
+2. `deploy`ジョブの最初のステップで、GitHub Appのinstallation tokenを作る（`actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0`、`id: app-token`、`app-id: ${{ vars.DOCS_APP_ID }}`、`private-key: ${{ secrets.DOCS_APP_PRIVATE_KEY }}`。dev-workflow-sharedの`sync.yml`と同じ形）。
+3. `actions/checkout`に`token: ${{ steps.app-token.outputs.token }}`を渡す。
+4. 「Create PR for Documentation」で、`env.GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`を`GH_TOKEN: ${{ steps.app-token.outputs.token }}`に置き換える。「Publish Features」は`GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`のままにする。
 
-The PR is left open for human review and is not merged.
+PRは人間のレビューのためにopenのままにし、マージしない。
 
 ## Constraints
 
-- Only `.github/workflows/release.yaml` changes; nothing beyond points 1-4
-  (mayor's judgment, recorded in df-f6m).
-- Base: `main`; no stacking on other PRs or stacks.
-- PR is created with the repo's rules and the `git-spice-workflow` skill
-  (Conventional Commits type, English title/body, PR template sections,
-  draft or not per that skill). Not merged.
-- Do not try to read `vars.DOCS_APP_ID` / `secrets.DOCS_APP_PRIVATE_KEY`
-  values.
-- Action pinned by full commit SHA with the version comment exactly as given.
+- 変えるのは`.github/workflows/release.yaml`だけで、上の1〜4のほかは何も変えない（mayorの判断。df-f6mに記録）。
+- baseは`main`。ほかのPRやスタックの上には積まない。
+- PRは、リポジトリのルールと`git-spice-workflow` skillに従って作る（Conventional Commitsのtype、英語のタイトルと本文、PRテンプレートのセクション。draftにするかはskillに従う）。マージしない。
+- `vars.DOCS_APP_ID`と`secrets.DOCS_APP_PRIVATE_KEY`の値を読もうとしない。
+- actionは完全なコミットSHAで固定し、バージョンのコメントは指定どおりに付ける。
 
 ## Non-goals
 
-- Upgrading or SHA-pinning `actions/checkout@v3` or `devcontainers/action@v1`.
-- Changing job `permissions`, the `if: github.ref == 'refs/heads/main'`
-  guard, or the shell body of "Create PR for Documentation".
-- Switching "Publish Features" to the App token.
-- Touching other workflows, docs, or feature sources.
-- Proving at PR time that the push trigger and App-token PR creation work
-  (only possible after merge).
+- `actions/checkout@v3`や`devcontainers/action@v1`の更新、SHAでの固定。
+- ジョブの`permissions`、`if: github.ref == 'refs/heads/main'`のガード、「Create PR for Documentation」のシェルの本体を変えること。
+- 「Publish Features」をApp tokenに切り替えること。
+- ほかのworkflow、docs、featureのソースに触れること。
+- pushトリガーとApp tokenによるPRの作成が動くことを、PRの時点で証明すること（マージ後にしかできない）。
 
 ## Approaches
 
-### A. Literal minimal edit of points 1-4 (recommended)
+### A. 1〜4だけを文字どおりに行う最小の編集（推奨）
 
-Apply exactly the four edits, keeping all other lines byte-for-byte
-(including existing whitespace quirks such as the blank line with trailing
-spaces after `generate-docs`).
+4か所の編集だけを行い、ほかの行はすべてバイト単位で残す（`generate-docs`の後の空白だけの行など、今ある空白の癖も含む）。
 
-- Pro: matches the human's instruction and mayor's scope note exactly;
-  smallest review surface; easy to verify by diff.
-- Con: leaves known staleness (`checkout@v3`, tag-pinned actions) in place.
+- 利点: 人間の指示とmayorの範囲のメモにちょうど合う。レビューする範囲が最も小さい。diffで確かめやすい。
+- 欠点: すでに分かっている古さ（`checkout@v3`、タグで固定されたaction）が残る。
 
-### B. Minimal edit plus opportunistic hardening
+### B. 最小の編集に、ついでの強化を加える
 
-Also bump `actions/checkout` to a current SHA-pinned release, pin
-`devcontainers/action`, tidy whitespace.
+`actions/checkout`を今のリリースに上げてSHAで固定し、`devcontainers/action`も固定し、空白を整理する。
 
-- Pro: one PR fixes more.
-- Con: violates "change nothing beyond 1-4"; mixes concerns; larger review.
-  Rejected. Staleness is out of scope and goes to mayor as a proposal
-  (City rule 2).
+- 利点: 1つのPRでより多くを直せる。
+- 欠点: 「1〜4のほかは何も変えない」に反する。関心事が混ざり、レビューが大きくなる。採らない。古さは範囲外で、mayorへの提案にする（City rule 2）。
 
-### C. Use the App token for every step (including Publish Features)
+### C. すべてのステップでApp tokenを使う（Publish Featuresを含む）
 
-- Pro: single credential.
-- Con: explicitly forbidden by the human ("Publish Features の GITHUB_TOKEN は
-  変えない"); App may lack `packages: write`. Rejected.
+- 利点: 認証情報が1つで済む。
+- 欠点: 人間が明示的に禁じている（「Publish Features の GITHUB_TOKEN は変えない」）。Appに`packages: write`が無いおそれもある。採らない。
 
 ## Design
 
-### Section 1 — Trigger
+### Section 1 — トリガー
 
 ```yaml
 on:
@@ -98,15 +76,11 @@ on:
     paths: ['src/**', '!src/**/README.md']
 ```
 
-- Order inside `on:` is cosmetic; keep `workflow_dispatch:` first (existing
-  line untouched) and add `push:` after it.
-- GitHub evaluates `paths` patterns in order; the trailing negation removes
-  generated READMEs, so merging the automated docs PR does not re-trigger a
-  release (loop prevention).
-- The existing job guard `if: github.ref == 'refs/heads/main'` stays and is
-  consistent with `branches: [main]`.
+- `on:`の中の順序は見た目だけの問題。`workflow_dispatch:`を先頭に残し（今の行に触れない）、その後に`push:`を足す。
+- GitHubは`paths`のパターンを順に評価する。最後の否定のパターンが生成されたREADMEを除くので、自動のdocs PRをマージしてもリリースは再び起動しない（ループの防止）。
+- 今あるジョブのガード`if: github.ref == 'refs/heads/main'`は残す。`branches: [main]`とも矛盾しない。
 
-### Section 2 — App token step (first step of `deploy`)
+### Section 2 — App tokenのステップ（`deploy`の最初のステップ）
 
 ```yaml
     steps:
@@ -117,10 +91,9 @@ on:
           private-key: ${{ secrets.DOCS_APP_PRIVATE_KEY }}
 ```
 
-No `name:` key is added (the request does not ask for one; matches the given
-shape).
+`name:`キーは足さない（依頼に無く、指定された形に合わせるため）。
 
-### Section 3 — Checkout with App token
+### Section 3 — App tokenでのcheckout
 
 ```yaml
       - uses: actions/checkout@v3
@@ -128,12 +101,9 @@ shape).
           token: ${{ steps.app-token.outputs.token }}
 ```
 
-Effect: checkout persists the App token as the git credential, so the later
-`git push origin "$branch"` is done as the App. Pushes/PRs made by an App
-token (unlike `GITHUB_TOKEN`) trigger other workflows, so the docs PR gets
-its PR checks (`validate.yml`, `semantic-pull-request.yml`, `test.yaml`).
+効果: checkoutがApp tokenをgitの認証情報として保存するので、後の`git push origin "$branch"`はAppとして行われる。App tokenで行ったpushやPRは、`GITHUB_TOKEN`と違ってほかのworkflowを起動するので、docs PRでPRチェック（`validate.yml`、`semantic-pull-request.yml`、`test.yaml`）が動く。
 
-### Section 4 — Docs PR step token
+### Section 4 — docs PRのステップのtoken
 
 ```yaml
       - name: Create PR for Documentation
@@ -144,71 +114,38 @@ its PR checks (`validate.yml`, `semantic-pull-request.yml`, `test.yaml`).
           ...unchanged...
 ```
 
-`gh` reads `GH_TOKEN` in preference to `GITHUB_TOKEN`, so `gh pr create`
-runs as the App. "Publish Features" keeps
-`GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}` (needs `packages: write` from the
-job permissions).
+`gh`は`GITHUB_TOKEN`より`GH_TOKEN`を優先して読むので、`gh pr create`はAppとして動く。「Publish Features」は`GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`のままにする（ジョブのpermissionsの`packages: write`が要る）。
 
-### Section 5 — Verification and PR content
+### Section 5 — 確認とPRの内容
 
-- In-flow checks: YAML parses (e.g. `python3 -c 'import yaml,sys;
-  yaml.safe_load(open(sys.argv[1]))' .github/workflows/release.yaml`);
-  run `actionlint` if it can be obtained without changing the repo (it is not
-  installed in the devcontainer); `git diff --stat` shows only
-  `.github/workflows/release.yaml`; diff matches points 1-4 and nothing else.
-- PR "Testing": list the in-flow checks run, plus post-merge checks:
-  (a) a push to `main` touching `src/**` (non-README) starts the release
-  workflow; (b) a push touching only `src/**/README.md` does not;
-  (c) the docs PR is opened by the App and its PR checks run;
-  (d) `workflow_dispatch` still works.
-- PR "Notes": human must confirm `vars.DOCS_APP_ID` and
-  `secrets.DOCS_APP_PRIVATE_KEY` are configured for this repository and the
-  App is installed on it with contents/pull-requests write (worker cannot
-  verify; values were not read).
-- PR "Related Documents": build artifacts under `docs/design/...` are not
-  part of this PR (scope is release.yaml only; `docs/` is untracked in the
-  rig checkout), so the downstream PR lane should write `N/A` unless the
-  plan lane decides to publish plan/spec files — that decision belongs to the
-  spec/plan lanes, not this design.
+- flowの中の確認: YAMLがparseできる（例: `python3 -c 'import yaml,sys; yaml.safe_load(open(sys.argv[1]))' .github/workflows/release.yaml`）。リポジトリを変えずに取得できれば`actionlint`を実行する（devcontainerには入っていない）。`git diff --stat`に`.github/workflows/release.yaml`だけが出る。diffが1〜4に合い、ほかに何も無い。
+- PRの「Testing」: flowの中で行った確認と、マージ後の次の確認を挙げる。(a) `src/**`（README以外）に触れる`main`へのpushで、release workflowが始まる。(b) `src/**/README.md`だけに触れるpushでは始まらない。(c) docs PRをAppが作り、そのPRチェックが動く。(d) `workflow_dispatch`が引き続き動く。
+- PRの「Notes」: `vars.DOCS_APP_ID`と`secrets.DOCS_APP_PRIVATE_KEY`がこのリポジトリに設定されていること、Appがcontentsとpull requestsの書き込み権限付きでインストールされていることを、人間が確認する必要がある（workerには確かめられない。値は読んでいない）。
+- PRの「Related Documents」: `docs/design/...`の下のbuildの成果物は、このPRに含めない（範囲はrelease.yamlだけで、`docs/`はrigのチェックアウトでuntracked）。そのため、planのlaneがplanやspecのファイルを公開すると決めない限り、後のPRのlaneは`N/A`と書く。その決定はspecとplanのlaneが行うもので、この設計では決めない。
 
 ## Acceptance criteria
 
-1. `git diff main -- . ':!.github/workflows/release.yaml'` is empty.
-2. `on:` contains `workflow_dispatch:` and
-   `push: { branches: [main], paths: ['src/**', '!src/**/README.md'] }`.
-3. First step of `deploy` is
-   `actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0`
-   with `id: app-token`, `app-id: ${{ vars.DOCS_APP_ID }}`,
-   `private-key: ${{ secrets.DOCS_APP_PRIVATE_KEY }}`.
-4. `actions/checkout@v3` step has `with.token: ${{ steps.app-token.outputs.token }}`.
-5. "Create PR for Documentation" env has exactly
-   `GH_TOKEN: ${{ steps.app-token.outputs.token }}` and no `GITHUB_TOKEN`.
-6. "Publish Features" env still has `GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`.
-7. Job `permissions`, `if:` guard, and the `run:` script are unchanged.
-8. File parses as YAML (and passes `actionlint` if run).
-9. PR opened against `main`, not stacked, left open and unmerged, with
-   Testing (post-merge checks) and Notes (var/secret confirmation by human)
-   as in Section 5.
+1. `git diff main -- . ':!.github/workflows/release.yaml'`が空。
+2. `on:`に`workflow_dispatch:`と`push: { branches: [main], paths: ['src/**', '!src/**/README.md'] }`がある。
+3. `deploy`の最初のステップが`actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0`で、`id: app-token`、`app-id: ${{ vars.DOCS_APP_ID }}`、`private-key: ${{ secrets.DOCS_APP_PRIVATE_KEY }}`を持つ。
+4. `actions/checkout@v3`のステップに`with.token: ${{ steps.app-token.outputs.token }}`がある。
+5. 「Create PR for Documentation」のenvは`GH_TOKEN: ${{ steps.app-token.outputs.token }}`だけで、`GITHUB_TOKEN`は無い。
+6. 「Publish Features」のenvに`GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`が残っている。
+7. ジョブの`permissions`、`if:`のガード、`run:`のスクリプトが変わっていない。
+8. ファイルをYAMLとしてparseできる（`actionlint`を実行したときは、それも通る）。
+9. PRが`main`に対して開かれ、スタックせず、マージされずにopenのまま。Section 5のとおり、Testing（マージ後の確認）とNotes（人間によるvariableとsecretの確認）がある。
 
 ## Unresolved questions
 
-None blocking. Recorded, non-blocking:
+作業を妨げるものは無い。妨げないものとして、次を記録する。
 
-- Whether the PR is draft: decided by the `git-spice-workflow` skill at PR
-  time.
-- Related Documents line values: decided by downstream lanes (see Section 5).
+- PRをdraftにするか: PRを作るときに`git-spice-workflow` skillに従って決める。
+- Related Documentsの行の値: 後のlaneが決める（Section 5を参照）。
 
 ## Autonomous approval basis
 
-The human request specifies every changed value literally, and mayor's notes
-in df-f6m fix scope (release.yaml only), base (`main`, no stack), PR handling
-(open, unmerged, repo rules) and verification split (in-flow lint vs.
-post-merge checks, human confirms var/secret). No design choice remains that
-needs a human answer; approach A is the only one consistent with those
-constraints.
+人間の依頼は、変える値をすべて文字どおりに指定している。df-f6mのmayorのメモは、範囲（release.yamlだけ）、base（`main`、スタックしない）、PRの扱い（open、マージしない、リポジトリのルール）、確認の分け方（flowの中のlintと、マージ後の確認。variableとsecretは人間が確認する）を決めている。人間の答えが要る設計上の選択は残っていない。これらの制約に合うのはApproach Aだけ。
 
 ## Out-of-scope observations
 
-- `actions/checkout@v3` and `devcontainers/action@v1` in `release.yaml`
-  (and `validate.yml`) are tag-pinned and `checkout@v3` is old. Sent to mayor
-  as a proposal for the rig's `tech-debt-tracker`, not changed here.
+- `release.yaml`（と`validate.yml`）の`actions/checkout@v3`と`devcontainers/action@v1`は、タグで固定されていて、`checkout@v3`は古い。rigの`tech-debt-tracker`への提案としてmayorへ送り、ここでは変えない。

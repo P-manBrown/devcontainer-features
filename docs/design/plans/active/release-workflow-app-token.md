@@ -14,10 +14,10 @@ status: approved
 trace:
   upstream:
     - path: docs/design/specs/release-workflow-app-token/requirements.md
-      hash: sha256:8498f4f5d6805d081507d155fe81948b34e6a199d513e26f0a030480e5c7682d
+      hash: sha256:ae5030bd14feec81e4bf700515e445a24959758c7d0844787583ec880290fdf5
       ids: [REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, REQ-008, REQ-009, REQ-010]
     - path: docs/design/specs/release-workflow-app-token/design-candidate.md
-      hash: sha256:e06b0046d2b376f26ddadb8ae5a1dc76eec5b9a3383559c907b03e9d1fe604cd
+      hash: sha256:0775fb395918cc2c6cc5a3272a60e4e0cfbf0d0df83ecfa8255d999c1a81e547
     - path: beads/df-f6m
       hash: bead:df-f6m
   coverage:
