@@ -4,8 +4,8 @@
 - Source request: df-f6m (input convoy df-826)
 - Brainstorm lane bead: df-92n (iteration 1, attempt 1)
 - Approval mode: autonomous
-- Approval status: **approved** (autonomous, approval lane df-xpn; see
-  `approval-summary.md`). The original approval basis is below.
+- Approval status: **approved** (autonomous, approval lane df-xpn).
+  The original approval basis is below.
 
 ## Superpowers checklist (items 1-5)
 

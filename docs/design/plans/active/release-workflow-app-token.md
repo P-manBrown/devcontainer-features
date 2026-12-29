@@ -14,10 +14,10 @@ status: approved
 trace:
   upstream:
     - path: docs/design/specs/release-workflow-app-token/requirements.md
-      hash: sha256:9d750d583a8a4999139733fb5fc82b1124669cf1b4a0a76f58df4b8b40a5cd1a
+      hash: sha256:8498f4f5d6805d081507d155fe81948b34e6a199d513e26f0a030480e5c7682d
       ids: [REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, REQ-008, REQ-009, REQ-010]
-    - path: docs/design/specs/release-workflow-app-token/brainstorming/design.md
-      hash: sha256:db7bb13593e6bf324c6c1fc00313872fa48d3ec29ac54c1131e3dbf666cff587
+    - path: docs/design/specs/release-workflow-app-token/design-candidate.md
+      hash: sha256:e06b0046d2b376f26ddadb8ae5a1dc76eec5b9a3383559c907b03e9d1fe604cd
     - path: beads/df-f6m
       hash: bead:df-f6m
   coverage:
@@ -49,7 +49,7 @@ Spec: docs/design/specs/release-workflow-app-token/requirements.md
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Gas Cityでは、drainされた`superpowers-development-item` formulaがこの手順を与える。provider-nativeのsubagentは起動しない。
 
-**Goal:** `.github/workflows/release.yaml`を、`main`への`src/`の変更（READMEを除く）のpushでも動かし、docsのPRをGitHub Appのtokenで作るようにする。変更は、`main`から切った新しいブランチの1コミット。
+**Goal:** `.github/workflows/release.yaml`を、`main`への`src/`の変更（READMEを除く）のpushでも動かし、docsのPRをGitHub Appのtokenで作るようにする。`release.yaml`の変更は、`main`から切った新しいブランチの1つの`ci:`コミットにし、要件・設計の候補・計画の3つの文書は、同じブランチの別の`docs:`コミットで足す。
 
 **Architecture:** 承認済み設計のApproach Aのとおり、`release.yaml`に4か所の編集を文字どおりに行う。編集は次の4つで、ほかの行はバイト単位で変えない。
 - `on.push`を足す
@@ -65,7 +65,7 @@ Spec: docs/design/specs/release-workflow-app-token/requirements.md
 
 - Workflow root: `df-1or`（superpowers-build）、入力のwork bead: `df-f6m`（convoy `df-826`）、plan step bead: `df-wk9`、attempt 1
 - 承認済みrequirements: `docs/design/specs/release-workflow-app-token/requirements.md`（REQ-001〜REQ-010）
-- 承認済み設計: `docs/design/specs/release-workflow-app-token/brainstorming/design.md`（Approach A）
+- 承認済み設計: `docs/design/specs/release-workflow-app-token/design-candidate.md`（Approach A）
 
 ## Summary
 
@@ -75,7 +75,7 @@ Spec: docs/design/specs/release-workflow-app-token/requirements.md
 - 失敗する確認スクリプトを書く
 - `release.yaml`を編集する
 - 確認を実行し、結果を記録する
-- 1つのコミットを作る
+- `release.yaml`の変更を1つの`ci:`コミットにする
 
 ほかはこのformulaが自分のステップとして実行するライフサイクルの作業で、`### Task`にはしない（plan-review、decompose、implement、review、finalize、publish）。push、PR作成、PR本文は、下の「Publish handoff」に文章で書く。
 
@@ -90,9 +90,9 @@ Spec: docs/design/specs/release-workflow-app-token/requirements.md
 | REQ-003 | `actions/checkout@v3`に`token: ${{ steps.app-token.outputs.token }}`を渡す | Task 1 手順3・手順5 | covered |
 | REQ-004 | 「Create PR for Documentation」のenvは`GH_TOKEN`だけ。`GITHUB_TOKEN`は無い | Task 1 手順3・手順5 | covered |
 | REQ-005 | 「Publish Features」は`GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`のまま | Task 1 手順3（`main`と比べる確認） | covered |
-| REQ-006 | `release.yaml`以外を変えない。ほかの行はバイト単位で同じ（numstatは`12	1`） | Task 1 手順7（diffの確認） | covered |
+| REQ-006 | `release.yaml`と、この変更の文書3つ以外を変えない。`release.yaml`のほかの行はバイト単位で同じ（numstatは`12	1`） | Task 1 手順7（diffの確認）、Publish handoff P0（文書） | covered |
 | REQ-007 | YAMLのparse、構造の確認、取得できればactionlint、diffの確認 | Task 1 手順4・6・7 | covered |
-| REQ-008 | `main`から`ci/`ブランチを1つと`ci:`コミットを1つ。英語のPRを1つ、open、draftでない、マージしない | Task 1 手順2・手順9（コミット）、Publish handoff P1（PR） | covered |
+| REQ-008 | `main`から`ci/`ブランチを1つ。`release.yaml`の`ci:`コミットを1つと、文書の`docs:`コミット。英語のPRを1つ、open、draftでない、マージしない | Task 1 手順2・手順9（`ci:`コミット）、Publish handoff P0（`docs:`コミット）・P1（PR） | covered |
 | REQ-009 | PRのTestingに、flowの中の確認の結果とマージ後の確認(a)〜(d)を書く | Task 1 手順8（結果の記録）、Publish handoff P1（本文） | covered |
 | REQ-010 | PRのNotesで、Appとvariableとsecretの確認を人間に頼む。値は読まない | Publish handoff P1（本文）、Non-Goals | covered |
 
@@ -117,7 +117,7 @@ Spec: docs/design/specs/release-workflow-app-token/requirements.md
   - コミットメッセージとPRの文章は英語で、bodyを付ける
   - コミットの前にコミットメッセージの日本語訳を示す。日本語訳はコミットに含めない
 - `.github/pull_request_template.md`のセクション: `### Summary`、`### Changes`、`### Testing`、`### Related Issues (Optional)`、`### Related Documents`、`### Notes (Optional)`。
-- `docs/design/`の下のworkflowの成果物は、rigのチェックアウトでuntrackedのまま。PRのブランチにはコミットしない（REQ-006）。
+- `docs/design/`の下のworkflowの成果物は、このplanの作成時点では、rigのチェックアウトでuntracked。要件・設計の候補・計画の3つは、Publish handoff P0でPRのブランチにコミットする（REQ-006、Decision Log D-9）。
 
 ## Proposed Implementation
 
@@ -129,7 +129,7 @@ Spec: docs/design/specs/release-workflow-app-token/requirements.md
 | `<作業用ディレクトリ>/check-release-workflow.py` | リポジトリの外に作る。コミットしない | REQ-001〜REQ-006を、`main`の版と比べて確かめる使い捨てのスクリプト。失敗してから通るテストとして使う。workflowのテストを置く場所はリポジトリに無く、作ることは範囲外。 |
 | `<作業用ディレクトリ>/actionlint` | リポジトリの外に取得する。コミットしない | actionlint 1.7.12のバイナリ。 |
 
-ほかのファイルは作らず、変えない。`<作業用ディレクトリ>`は`"${TMPDIR:-/tmp}/release-workflow-app-token-check"`とする。
+Task 1では、ほかのファイルは作らず、変えない（文書3つはPublish handoff P0で足す）。`<作業用ディレクトリ>`は`"${TMPDIR:-/tmp}/release-workflow-app-token-check"`とする。
 
 ### Task 1: Run release on push to main and use a GitHub App token for the docs PR
 
@@ -142,11 +142,11 @@ Spec: docs/design/specs/release-workflow-app-token/requirements.md
 - Test（作業用。コミットしない）: `"${TMPDIR:-/tmp}/release-workflow-app-token-check/check-release-workflow.py"`
 
 **受け入れ基準:**
-- AC-1: `git diff --name-only main...HEAD`は`.github/workflows/release.yaml`だけ。`git diff --numstat main...HEAD`は`12	1	.github/workflows/release.yaml`だけ。
+- AC-1: Task 1の終わりの時点で、`git diff --name-only main...HEAD`は`.github/workflows/release.yaml`だけ。`git diff --numstat main...HEAD`は`12	1	.github/workflows/release.yaml`だけ。
 - AC-2: 確認スクリプトが`PASS`を8行出してexit 0になる（編集前は`FAIL`が6行でexit 1）。
 - AC-3: `python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' .github/workflows/release.yaml`がexit 0。
 - AC-4: actionlintを実行できたときは、`-ignore 'the runner of "actions/checkout@v3" action is too old'`付きでexit 0になる。また、付けないときの報告は`main`の版と同じ1件だけ。取得できなかったときは、その理由をタスクの結果に書く。
-- AC-5: `git-spice ls`で`ci/release-on-push-with-app-token`の親が`main`。`git rev-list --count main..ci/release-on-push-with-app-token`が`1`。
+- AC-5: `git-spice ls`で`ci/release-on-push-with-app-token`の親が`main`。Task 1の終わりの時点で、`git rev-list --count main..ci/release-on-push-with-app-token`が`1`。
 - AC-6: 1つのコミットを`git-spice commit create`で作っている。subjectは`ci: run release on push to main and use a GitHub App token for the docs PR`、bodyは手順9の英文で、日本語の文字を含まない。
 - AC-7: 何もpushしていない。`vars.DOCS_APP_ID`と`secrets.DOCS_APP_PRIVATE_KEY`の値を、APIでもほかの方法でも読んでいない。
 
@@ -526,8 +526,13 @@ pushはしない（publishステージの作業）。
 - G2: PRのbaseが`main`でない
 - G3: レビュアーやassigneeを足そうとしている
 
+**P0: 文書をコミットする（REQ-006、REQ-008）。** 次の3つを、`release.yaml`とは別の`docs:`コミットで、`git-spice commit create`を使ってこのブランチに足す（Decision Log D-9）。
+- `docs/design/specs/release-workflow-app-token/requirements.md`
+- `docs/design/specs/release-workflow-app-token/design-candidate.md`
+- `docs/design/plans/active/release-workflow-app-token.md`
+
 **P1: PRを作る（REQ-008、REQ-009、REQ-010）。** `git-spice branch submit`で、`main`をbaseとするPRを1つ作る。
-- タイトル: `ci: run release on push to main and use a GitHub App token for the docs PR`（コミットのsubjectと同じ）
+- タイトル: `ci: run release on push to main and use a GitHub App token for the docs PR`（`ci:`コミットのsubjectと同じ）
 - draftにしない（`--no-draft`）
 - レビュアーを足さない
 - マージしない
@@ -546,6 +551,7 @@ Run the release workflow automatically when a feature under `src/` changes on `m
 - `actions/checkout` gets that token, so `git push` of the docs branch runs as the App. Pushes made with `GITHUB_TOKEN` do not trigger other workflows; pushes made with the App token do.
 - "Create PR for Documentation" uses `GH_TOKEN` from the App token instead of `GITHUB_TOKEN`, so `gh pr create` opens the docs PR as the App and `validate.yml`, `semantic-pull-request.yml` and `test.yaml` run on it.
 - "Publish Features" keeps `GITHUB_TOKEN`, which has `packages: write` from the job permissions.
+- The requirements, design and implementation plan for this change are added under `docs/design/`.
 
 ### Testing
 
@@ -554,7 +560,7 @@ Checked before opening this PR:
 - `python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' .github/workflows/release.yaml` exits 0.
 - A script that loads the YAML and compares it with the file on `main` checks the trigger, the App token step (action SHA, `id`, inputs, version comment), the checkout `token`, the docs PR step's `env` (`GH_TOKEN` only, `run` unchanged), and that "Publish Features", `name`, `if`, `runs-on` and `permissions` are unchanged. It fails on `main` and passes on this branch.
 - actionlint 1.7.12 reports one error on this branch, and the same error on `main`: the runner of `actions/checkout@v3` is too old. This PR does not change that step's version. With that message ignored, actionlint reports nothing.
-- `git diff --numstat main` shows `12 1` for `.github/workflows/release.yaml` and no other file.
+- `git diff --numstat main -- .github` shows `12 1` for `.github/workflows/release.yaml` and no other file under `.github`.
 
 To check after merge:
 
@@ -565,8 +571,8 @@ To check after merge:
 
 ### Related Documents
 
-- Plan: N/A
-- Spec: N/A
+- ✅ Plan: docs/design/plans/active/release-workflow-app-token.md
+- Spec: docs/design/specs/release-workflow-app-token/requirements.md
 
 ### Notes
 
@@ -593,9 +599,9 @@ P1の後、`"$GC_CITY/assets/bin/net-retry" gh pr view ci/release-on-push-with-a
 | plan-review | このplanをrequirementsと照らしてレビューする。 |
 | decompose | Task 1から実装beadをちょうど1つ作る。「Publish handoff」とこの表はタスクではない。 |
 | implement | `superpowers-development-item`でTask 1を、コミットまで実行する。 |
-| review | `ci/release-on-push-with-app-token`の1コミットをレビューする。 |
+| review | `ci/release-on-push-with-app-token`の`ci:`コミットをレビューする。 |
 | finalize | implementation summaryとfinal reportを書く。 |
-| publish | Publish handoffを実行する。ゲートG1-G3の後にP1。 |
+| publish | Publish handoffを実行する。P0で文書をコミットし、ゲートG1-G3の後にP1。 |
 
 ## Non-Goals
 
@@ -604,11 +610,10 @@ P1の後、`"$GC_CITY/assets/bin/net-retry" gh pr view ci/release-on-push-with-a
 - ジョブの`permissions`、`if:`のガード、workflowの`name`、「Create PR for Documentation」の`run:`の本体を変えること。
 - 「Publish Features」にApp tokenを使うこと（設計のApproach C）。
 - 33行目の空白だけの行を消すことや、ほかの空白や書式の整理（設計のApproach B）。
-- ほかのworkflow、docs、`src/`の下のfeature、Dev Containerに触れること。
+- ほかのworkflow、この変更の文書3つ以外のdocs、`src/`の下のfeature、Dev Containerに触れること。
 - `vars.DOCS_APP_ID`、`secrets.DOCS_APP_PRIVATE_KEY`、Appのインストールを設定すること、または値を読むこと。
 - pushトリガーとApp tokenによるPR作成が動くことを、マージ前に証明すること（マージ後の確認(a)〜(d)にする）。
 - PRのマージ、draft化、レビュアーの追加。
-- `docs/design/`の下のworkflowの成果物（このplanを含む）を、PRのブランチにコミットすること。
 - 確認スクリプトやactionlintを、リポジトリやCIに入れること。
 
 ## Verification
@@ -620,12 +625,12 @@ P1の後、`"$GC_CITY/assets/bin/net-retry" gh pr view ci/release-on-push-with-a
 | 構造 | `python3 "${TMPDIR:-/tmp}/release-workflow-app-token-check/check-release-workflow.py" .github/workflows/release.yaml "${TMPDIR:-/tmp}/release-workflow-app-token-check/release.main.yaml"` | `PASS`が8行、exit 0（編集前は`FAIL`が6行、exit 1） | REQ-001〜REQ-006 |
 | YAMLのparse | `python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' .github/workflows/release.yaml` | exit 0 | REQ-007 |
 | actionlint | Task 1手順6の3つの実行 | `main`と同じ`checkout@v3`の1件だけ。`-ignore`付きでexit 0。または、実行しなかった理由の記録 | REQ-007 |
-| 変更は1ファイルの12行と1行だけ | `git diff --name-only main...HEAD`、`git diff --numstat main...HEAD` | `.github/workflows/release.yaml`だけ、`12	1` | REQ-006 |
+| 変更は`release.yaml`の12行と1行、文書3つだけ | `git diff --name-only main...HEAD`、`git diff --numstat main...HEAD -- .github` | `.github/workflows/release.yaml`とP0の文書3つだけ。`release.yaml`は`12	1` | REQ-006 |
 | 空白だけの行が残っている | `sed -n 33p .github/workflows/release.yaml \| od -c` | スペース10個と`\n` | REQ-006 |
-| ブランチと親 | `git-spice ls`、`git rev-list --count main..ci/release-on-push-with-app-token` | 親が`main`、`1` | REQ-008 |
-| コミットの文章 | `git log --format='%s%n%n%b' -1 ci/release-on-push-with-app-token` | Task 1手順9のsubjectとbody。英語だけ | REQ-008 |
-| PRの状態 | `gh pr view ci/release-on-push-with-app-token --json state,isDraft,baseRefName,title,reviewRequests` | `OPEN`、draftでない、baseは`main`、タイトルがコミットのsubject、レビュアーなし | REQ-008 |
-| PRの本文 | `gh pr view ci/release-on-push-with-app-token --json body` | テンプレートのSummary、Changes、Testing、Related Documents（`N/A`が2行、✅なし）、Notesがある。日本語の文字が無い | REQ-008 |
+| ブランチと親 | `git-spice ls`、`git log --format=%s main..ci/release-on-push-with-app-token` | 親が`main`。`ci:`コミットが1つで、ほかは`docs:`コミットだけ | REQ-008 |
+| コミットの文章 | `git log --format='%s%n%n%b' main..ci/release-on-push-with-app-token` | `ci:`コミットはTask 1手順9のsubjectとbody。どのコミットも英語だけ | REQ-008 |
+| PRの状態 | `gh pr view ci/release-on-push-with-app-token --json state,isDraft,baseRefName,title,reviewRequests` | `OPEN`、draftでない、baseは`main`、タイトルが`ci:`コミットのsubject、レビュアーなし | REQ-008 |
+| PRの本文 | `gh pr view ci/release-on-push-with-app-token --json body` | テンプレートのSummary、Changes、Testing、Related Documents（✅の付いたPlan行とSpec行に、この変更のplanとrequirementsのパス）、Notesがある。日本語の文字が無い | REQ-008 |
 | Testing | 同上 | flowの中の確認の結果（実行しなかったものは理由）と、マージ後の確認(a)〜(d) | REQ-009 |
 | Notes | 同上 | `vars.DOCS_APP_ID`、`secrets.DOCS_APP_PRIVATE_KEY`、Appのインストールと権限の確認を人間に頼んでいる | REQ-010 |
 | 値を読んでいない | タスクとpublishの記録 | variableやsecretの値を読むコマンドを実行していない | REQ-010 |
@@ -646,5 +651,6 @@ P1の後、`"$GC_CITY/assets/bin/net-retry" gh pr view ci/release-on-push-with-a
 - D-4: actionlintは、`main`の版と編集した版の両方に実行して比べ、既存の`checkout@v3`のエラーだけを`-ignore`で除いた実行をexit 0の条件にする。理由: 曖昧な点A-1のとおり、REQ-007の文面どおりの「エラーなし」は、範囲外の変更をしない限り満たせない。このplanの作成時にこの比べ方を試し、編集でエラーが増えないことを確かめた。
 - D-5: actionlintの版は1.7.12に固定し、GitHubのreleaseから`gh release download`で取得し、checksumを確かめる。理由: 2026-12-26時点の最新のreleaseで、手順を再現できる。取得用のシェルスクリプトを実行するより、取得するものが分かる。
 - D-6: `release.yaml`の編集は、置き換え元がちょうど1回出ることを確かめるPythonスクリプトで行う。理由: 33行目の空白だけの行を含め、ほかの行をバイト単位で残す必要がある。このplanの作成時に、このスクリプトで`numstat`が`12	1`になることを確かめた。
-- D-7: PR本文のRelated Documentsは、Plan行もSpec行も`N/A`にする。理由: REQ-008が指定している。このplanとspecは`docs/design/`の下のworkflowの成果物で、PRにはコミットしない（REQ-006）。
+- D-7: PR本文のRelated Documentsには、このplanとrequirementsのパスを書き、Plan行に✅を付ける。理由: 文書もPRに含め（D-9）、このPRでplanが終わるので、PRテンプレートの決まりに従う。
 - D-8: このplanの作成時に、ユーザーへドラフトを示して同意を得る手順（`plans-maintenance`ルールの手順3）は行わない。理由: headlessのworkflowのlaneで、このplanの承認は次のplan-reviewステージが行う。
+- D-9: 要件・設計の候補・計画の3つの文書も、このPRに含める。理由: Gas Cityのbuildの流れは、要件・設計の候補・計画の3つをPRに入れる決まりのため。`release.yaml`の変更とは目的が違うので、別の`docs:`コミットに分ける。
