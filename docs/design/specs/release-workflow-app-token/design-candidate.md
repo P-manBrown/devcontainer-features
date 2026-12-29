@@ -5,6 +5,7 @@
 - ブレインストーミングのlane bead: df-92n（iteration 1、attempt 1）
 - 承認の方式: 自律
 - 承認の状態: **承認済み**（自律、承認lane df-xpn）。元の承認の根拠は下に書く。
+- 承認の後の変更: この文書は設計の時点の記録。要件・設計の候補・計画の3つの文書もPRに含めることは、後で決めた（`docs/design/plans/active/release-workflow-app-token.md`のDecision Log D-9）。下の「`release.yaml`だけを変える」「成果物をPRに含めない」という記述より、D-9を優先する。
 
 ## Superpowers checklist (items 1-5)
 

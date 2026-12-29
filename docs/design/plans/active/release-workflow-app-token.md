@@ -14,10 +14,10 @@ status: approved
 trace:
   upstream:
     - path: docs/design/specs/release-workflow-app-token/requirements.md
-      hash: sha256:ae5030bd14feec81e4bf700515e445a24959758c7d0844787583ec880290fdf5
+      hash: sha256:dfdad105b2df0227b8d407a8029ecff136880de12605479c57db33dd8de88010
       ids: [REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, REQ-008, REQ-009, REQ-010]
     - path: docs/design/specs/release-workflow-app-token/design-candidate.md
-      hash: sha256:0775fb395918cc2c6cc5a3272a60e4e0cfbf0d0df83ecfa8255d999c1a81e547
+      hash: sha256:0b15d3702b0bcd98b67b1a389cc6cfac3f9e72de01e1b6c73b97e9c3c6c1c4bf
     - path: beads/df-f6m
       hash: bead:df-f6m
   coverage:
@@ -79,7 +79,7 @@ Spec: docs/design/specs/release-workflow-app-token/requirements.md
 
 ほかはこのformulaが自分のステップとして実行するライフサイクルの作業で、`### Task`にはしない（plan-review、decompose、implement、review、finalize、publish）。push、PR作成、PR本文は、下の「Publish handoff」に文章で書く。
 
-作業を再開するときの現在地: このplanの作成時点（2026-12-26）では、ブランチ`ci/release-on-push-with-app-token`はまだ無く、何もpushしていない。`main`と`origin/main`はどちらも`53ae47f4c65cf61153343c6f4cde37faa966f8ba`。Task 1を手順1から実行する。
+作業を再開するときの現在地（2026-12-29）: Task 1とPublish handoffは終わり、`main`へのPR #103がopen。残りは、人間によるレビューとマージ、マージ後の確認(a)〜(d)（PR本文のTesting）だけ。Task 1をやり直さない。
 
 承認済みrequirementsの対応表:
 
@@ -150,7 +150,7 @@ Task 1では、ほかのファイルは作らず、変えない（文書3つはP
 - AC-6: 1つのコミットを`git-spice commit create`で作っている。subjectは`ci: run release on push to main and use a GitHub App token for the docs PR`、bodyは手順9の英文で、日本語の文字を含まない。
 - AC-7: 何もpushしていない。`vars.DOCS_APP_ID`と`secrets.DOCS_APP_PRIVATE_KEY`の値を、APIでもほかの方法でも読んでいない。
 
-- [ ] **手順1: `main`とスタックの状態を確かめる**
+- [x] **手順1: `main`とスタックの状態を確かめる**
 
 タスクの作業ディレクトリ（このクローンのworktreeのどれでもよい）で実行する。
 
@@ -167,7 +167,7 @@ git status --short
 - `ci/release-on-push-with-app-token`が一覧に無い。あるときは止めて報告する。
 - `git status --short`は、`?? docs/`のほかには何も出さない。
 
-- [ ] **手順2: `main`からブランチを作る**
+- [x] **手順2: `main`からブランチを作る**
 
 ```bash
 git-spice branch create ci/release-on-push-with-app-token --no-commit --target main
@@ -181,7 +181,7 @@ git branch --show-current
 
 `--target main`を付けるのは、`git-spice-workflow` skillの「未マージのスタックの最上段に積む」というルールより、人間の指示（`main`から、スタックしない）とREQ-008が優先するから（Decision Log D-2）。`git-spice branch create`が今いるブランチの上に作ってしまったとき（`git-spice ls`で親が`main`でないとき）は、`git-spice upstack onto main`で親を`main`にしてから先へ進み、そのことをタスクの結果に書く。
 
-- [ ] **手順3: 失敗する確認スクリプトを書く**
+- [x] **手順3: 失敗する確認スクリプトを書く**
 
 確認スクリプトはリポジトリの外に作る。`main`の版と比べるので、比べる元の写しも作る。
 
@@ -288,7 +288,7 @@ EOF
 
 スクリプトが見るのはparseした値と、バージョンのコメントの行だけ。行の並びや空白の確認は手順7のdiffの確認が受け持つ。
 
-- [ ] **手順4: 確認スクリプトが失敗することを確かめる**
+- [x] **手順4: 確認スクリプトが失敗することを確かめる**
 
 ```bash
 W="${TMPDIR:-/tmp}/release-workflow-app-token-check"
@@ -311,7 +311,7 @@ exit=1
 
 `ModuleNotFoundError: No module named 'yaml'`が出たときは、PyYAMLが無い。このplanの作成時点ではPyYAML 6.0.3が入っている。無いときはリポジトリもDev Containerも変えずに止め、タスクの結果で報告する。
 
-- [ ] **手順5: `release.yaml`を編集する**
+- [x] **手順5: `release.yaml`を編集する**
 
 3か所を正確な文字列で置き換える。Edit toolを使ってもよいが、33行目の空白だけの行を変えないために、次のスクリプトを推奨する。どの置き換え元も、ファイルの中にちょうど1回だけ出ることを確かめてから置き換える。
 
@@ -413,7 +413,7 @@ jobs:
           # Configure git and Push updates
 ```
 
-- [ ] **手順6: YAMLのparse、確認スクリプト、actionlintを実行する**
+- [x] **手順6: YAMLのparse、確認スクリプト、actionlintを実行する**
 
 ```bash
 W="${TMPDIR:-/tmp}/release-workflow-app-token-check"
@@ -450,7 +450,7 @@ case "$(uname -m)" in aarch64|arm64) A=arm64 ;; *) A=amd64 ;; esac
 
 この結果なら、この編集でactionlintのエラーは増えていないので、合格とする（曖昧な点A-1、Decision Log D-4）。編集した版にだけほかの報告が出たときは、手順5の編集の誤りとして直す。`main`の版にも出る報告が増えていたとき（actionlintの版の違いなど）は、両方の出力をタスクの結果に書く。取得や検証が失敗したとき（ネットワーク、checksumの不一致）は、actionlintを実行しなかったことと、その理由をタスクの結果に書いて先へ進む。リポジトリやDev Containerにactionlintを入れない。
 
-- [ ] **手順7: diffを確かめる**
+- [x] **手順7: diffを確かめる**
 
 ```bash
 git diff --name-only main
@@ -469,7 +469,7 @@ git status --short
 
 `--numstat`が`12	1`でないときは、空白か改行を変えている。`git diff`で原因を見つけて直してから、手順6に戻る。
 
-- [ ] **手順8: 結果を記録する**
+- [x] **手順8: 結果を記録する**
 
 手順4・6・7の出力の要点を、タスクの結果（implementation summaryに渡る記録）に書く。publishステージは、この記録からPR本文のTestingを書く（Publish handoff P1）。書くことは次のとおり。
 - YAMLのparseと確認スクリプトの結果（編集前の`FAIL`6行と、編集後の`PASS`8行）
@@ -477,7 +477,7 @@ git status --short
 - `git diff --numstat main`の出力
 - 手順2で`git-spice upstack onto main`を使ったか
 
-- [ ] **手順9: コミットする**
+- [x] **手順9: コミットする**
 
 コミットの前に、次のコミットメッセージの日本語訳を示す（`git-spice-workflow` skillのルール。headlessのlaneでは、タスクの結果に書く）。日本語訳はコミットに含めない。
 

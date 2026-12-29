@@ -14,7 +14,7 @@ status: approved
 trace:
   upstream:
     - path: docs/design/specs/release-workflow-app-token/design-candidate.md
-      hash: sha256:0775fb395918cc2c6cc5a3272a60e4e0cfbf0d0df83ecfa8255d999c1a81e547
+      hash: sha256:0b15d3702b0bcd98b67b1a389cc6cfac3f9e72de01e1b6c73b97e9c3c6c1c4bf
       ids: [REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, REQ-008, REQ-009, REQ-010]
     - path: beads/df-f6m
       hash: bead:df-f6m
