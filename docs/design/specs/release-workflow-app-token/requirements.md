@@ -184,7 +184,7 @@ The PR stays open for the human's review.
   - One new branch is cut from `main` with git-spice and tracked with parent `main`. It is not stacked on another branch or PR. Its name starts with `ci/` and follows the skill's naming rules.
   - There is exactly one commit, made with `git-spice commit create`. The subject is an English Conventional Commit of type `ci`. The `ci` type is chosen because the change only touches GitHub Actions configuration and does not affect SemVer (skill: "type判断基準"). Example: `ci: run release on push to main and use a GitHub App token for the docs PR`. The body gives the reason: releases start by themselves when features change, and the docs PR made by the App gets PR checks.
   - The PR title equals the commit subject and passes the repository's semantic PR title check.
-  - The PR body is in English, contains no Japanese characters (so "Check PR language" passes), and uses the sections of `.github/pull_request_template.md`:
+  - The PR body is in English, contains no Japanese characters (checked by reading), and uses the sections of `.github/pull_request_template.md`:
     - `Summary`;
     - `Changes`: the final state of the four edits, each with why it exists; no development history;
     - `Testing`: see REQ-009;

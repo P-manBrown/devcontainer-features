@@ -14,7 +14,7 @@ status: approved
 trace:
   upstream:
     - path: docs/design/specs/release-workflow-app-token/requirements.md
-      hash: sha256:0313a7a21cc40bcce37ed992b9e2844a8a96d556d0766a2f9c8add47257757c2
+      hash: sha256:9d750d583a8a4999139733fb5fc82b1124669cf1b4a0a76f58df4b8b40a5cd1a
       ids: [REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, REQ-008, REQ-009, REQ-010]
     - path: docs/design/specs/release-workflow-app-token/brainstorming/design.md
       hash: sha256:db7bb13593e6bf324c6c1fc00313872fa48d3ec29ac54c1131e3dbf666cff587
@@ -116,7 +116,6 @@ Spec: docs/design/specs/release-workflow-app-token/requirements.md
   - ブランチは`git-spice branch create --no-commit`で作り、コミットは`git-spice commit create`で作る
   - コミットメッセージとPRの文章は英語で、bodyを付ける
   - コミットの前にコミットメッセージの日本語訳を示す。日本語訳はコミットに含めない
-  - CI「Check PR language」は、PRのタイトルか本文に日本語の文字があると失敗する
 - `.github/pull_request_template.md`のセクション: `### Summary`、`### Changes`、`### Testing`、`### Related Issues (Optional)`、`### Related Documents`、`### Notes (Optional)`。
 - `docs/design/`の下のworkflowの成果物は、rigのチェックアウトでuntrackedのまま。PRのブランチにはコミットしない（REQ-006）。
 
@@ -585,7 +584,7 @@ P1の後、`"$GC_CITY/assets/bin/net-retry" gh pr view ci/release-on-push-with-a
 - タイトルが上のとおり
 - review requestが無い
 
-タイトルと本文に日本語の文字が無いことも確かめる（リポジトリのCI「Check PR language」と同じ確認）。
+タイトルと本文に日本語の文字が無いことも、読んで確かめる。
 
 ### ライフサイクルとの対応
 
