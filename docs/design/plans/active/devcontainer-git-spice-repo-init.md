@@ -14,7 +14,7 @@ status: approved
 trace:
   upstream:
     - path: docs/design/specs/devcontainer-git-spice-repo-init/requirements.md
-      hash: sha256:11529f1de09ea216a31c3b0ab2ef04d49e8f60565c6cd994a690cda297a75f3a
+      hash: sha256:01842411e7b391c614bc2416d3a8b0efcf455bb7db15d7c95f0b912ad524873a
       ids: [REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, REQ-008, REQ-009, REQ-010, REQ-011]
     - path: docs/design/specs/devcontainer-git-spice-repo-init/brainstorming/design-candidate.md
       hash: sha256:6dcb60138e2c7a2078cf272f0e13e7c0dd7c5cb6927d077e254085bae9326e90
@@ -110,7 +110,7 @@ Spec: docs/design/specs/devcontainer-git-spice-repo-init/requirements.md
 - PR #94（2026-12-26に`gh pr view 94`で確認）: `OPEN`、draftでない、headは`chore/disable-git-spice-navigation-comment`の`eb88300a7a03bf4d2c045b250c57a84dc045cbd2`、baseは`main`。ローカルと`origin`のheadはどちらも`eb88300a7a03bf4d2c045b250c57a84dc045cbd2`。
 - rigで`git-spice ls --all`を実行すると、`chore/disable-git-spice-navigation-comment`は`main`の上で追跡されているが、**PR番号が表示されない**。ほかのスタック（`ci/remove-pr-language-check` #89、`docs/openpencil-feature-df-d38if-2` #90、`feat/openpencil-feature` #91）には番号が出る。つまり、git-spiceはまだ#94とそのブランチを結び付けていない（リスクR-2）。
 - `chore/init-git-spice-in-post-create`は、ローカルにもoriginにもまだ無い。
-- このスクリプトを試すCIジョブは無い（`test.yaml`が試すのは`src/`の下のfeature）。`shellcheck`は手元に入っていない。PRのチェックは`Validate PR title`と`Check PR language`で、後者はPRのタイトルか本文に日本語の文字があると失敗する（`.github/workflows/semantic-pull-request.yml`）。
+- このスクリプトを試すCIジョブは無い（`test.yaml`が試すのは`src/`の下のfeature）。`shellcheck`は手元に入っていない。PRのチェックは`Validate PR title`（`.github/workflows/semantic-pull-request.yml`）で、PRのタイトルと本文に日本語の文字が無いことを調べるCIジョブは無い。英語で書くルールは、読んで確かめる。
 - リポジトリの`git-spice-workflow` skill（`.claude/skills/git-spice-workflow/SKILL.md`）のルール:
   - ブランチは`git-spice branch create --no-commit`で作る
   - コミットは`git-spice commit create`で作る
@@ -460,7 +460,7 @@ P1の後、`"$GC_CITY/assets/bin/net-retry" gh pr view chore/init-git-spice-in-p
 - タイトルが上のとおり
 - review requestが無い
 
-タイトルと本文に日本語の文字が無いことも確かめる（リポジトリのCI`Check PR language`と同じ確認）。
+タイトルと本文に日本語の文字が無いことも、読んで確かめる。
 
 **P2: 1つのnative stackとしてdownstack submitする（REQ-008の手順2）。** 新しいブランチで実行する。
 

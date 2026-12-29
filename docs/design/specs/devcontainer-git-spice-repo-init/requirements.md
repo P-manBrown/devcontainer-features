@@ -188,7 +188,7 @@ A new Dev Container gets a clone that git-spice has not initialized, and git-spi
 2. AC-2 (REQ-003): the scratch-repo re-init check in REQ-010 passes: both tracked branches remain, and the two config keys read `true` and `squash`.
 3. AC-3 (REQ-004, REQ-007): #94's branch on origin has the same patch-id as before the work (head content of `eb88300a7a03bf4d2c045b250c57a84dc045cbd2`), and #94's PR base is still `main`.
 4. AC-4 (REQ-005): `git-spice ls` shows `chore/init-git-spice-in-post-create` with parent `chore/disable-git-spice-navigation-comment`, and the branch has exactly one commit on top of that parent.
-5. AC-5 (REQ-006): there is one open, non-draft, unmerged PR from `chore/init-git-spice-in-post-create` into `chore/disable-git-spice-navigation-comment`. Its title equals the `chore:` commit subject. Its body is in English, has `Changes` and `Testing` sections, and contains no Japanese characters (the repo's PR language check passes).
+5. AC-5 (REQ-006): there is one open, non-draft, unmerged PR from `chore/init-git-spice-in-post-create` into `chore/disable-git-spice-navigation-comment`. Its title equals the `chore:` commit subject. Its body is in English, has `Changes` and `Testing` sections, and contains no Japanese characters (checked by reading).
 6. AC-6 (REQ-008): `downstack submit --update-only --nav-comment=false --no-prompt` was run from the new branch, and #94 and the new PR appear as one GitHub native stack.
 7. AC-7 (REQ-009): no token is present in any file or git config, and neither PR has reviewers that this work added.
 8. AC-8 (REQ-010, REQ-011): the Testing section reports:
