@@ -14,10 +14,10 @@ status: approved
 trace:
   upstream:
     - path: docs/design/specs/devcontainer-git-spice-repo-init/requirements.md
-      hash: sha256:01842411e7b391c614bc2416d3a8b0efcf455bb7db15d7c95f0b912ad524873a
+      hash: sha256:466766311782a4c6811966eb274f8fee9aa68935cc720451240af881ebd55159
       ids: [REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, REQ-008, REQ-009, REQ-010, REQ-011]
-    - path: docs/design/specs/devcontainer-git-spice-repo-init/brainstorming/design-candidate.md
-      hash: sha256:6dcb60138e2c7a2078cf272f0e13e7c0dd7c5cb6927d077e254085bae9326e90
+    - path: docs/design/specs/devcontainer-git-spice-repo-init/design-candidate.md
+      hash: sha256:670c0ec135785a5fc8e57128a0d1a15235edf894f0107ab5be39976facb74b18
     - path: beads/df-gpk
       hash: bead:df-gpk
   coverage:
@@ -51,7 +51,7 @@ Spec: docs/design/specs/devcontainer-git-spice-repo-init/requirements.md
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Gas Cityでは、drainされた`superpowers-development-item` formulaがこの手順を与える。provider-nativeのsubagentは起動しない。
 
-**Goal:** 新しいDev Containerを作るたびに`git-spice repo init`を実行し、git-spiceのmergeコマンドをsquashに設定する。変更は、PR #94の上に積んだ新しいブランチの1コミット。
+**Goal:** 新しいDev Containerを作るたびに`git-spice repo init`を実行し、git-spiceのmergeコマンドをsquashに設定する。スクリプトの変更は、PR #94の上に積んだ新しいブランチの1つの`chore:`コミットにし、要件・設計の候補・計画の3つの文書は、同じブランチの別の`docs:`コミットで足す。
 
 **Architecture:** `.devcontainer/postCreateCommand.sh`のgit-spiceブロックへ3行を挿入する（承認済み設計のApproach A）。3行は`echo 'Setting up git-spice...'`の直後、PR #94のコメントと`spice.submit.navigationComment`の設定の前に置く。変更はブランチ`chore/init-git-spice-in-post-create`に載せ、git-spiceはその親を`chore/disable-git-spice-navigation-comment`として追跡する。pushとPR作成はworkflowのpublishステージが行う。このplanは、そのステージが使う正確なコマンドと停止条件を「Publish handoff」に書く。
 
@@ -61,7 +61,7 @@ Spec: docs/design/specs/devcontainer-git-spice-repo-init/requirements.md
 
 - Workflow root: `df-2d7`（superpowers-build）、入力のwork bead: `df-gpk`、plan step bead: `df-s0r`、attempt 1
 - 承認済みrequirements: `docs/design/specs/devcontainer-git-spice-repo-init/requirements.md`（REQ-001〜REQ-011）
-- 承認済み設計: `docs/design/specs/devcontainer-git-spice-repo-init/brainstorming/design-candidate.md`
+- 承認済み設計: `docs/design/specs/devcontainer-git-spice-repo-init/design-candidate.md`
 
 ## Summary
 
@@ -70,11 +70,11 @@ Spec: docs/design/specs/devcontainer-git-spice-repo-init/requirements.md
 - スタックしたブランチを作る
 - 3行を足す
 - 確認を実行する
-- 1つのコミットを作る
+- スクリプトの変更を1つの`chore:`コミットにする
 
 ほかはこのformulaが自分のステップとして実行するライフサイクルの作業で、`### Task`にはしない（plan-review、decompose、implement、review、finalize、publish）。push、PR作成、downstack submitの手順は、dry-runとpatch-idの確認を含めて、下の「Publish handoff」に文章と表で書く。
 
-作業を再開するときの現在地: このplanの作成時点では、ブランチ`chore/init-git-spice-in-post-create`はまだ無く、何もpushしていない。Task 1を手順1から実行する。
+作業を再開するときの現在地（2026-12-30）: Task 1とPublish handoffは終わり、#94のブランチへのPR #100がopen。3つの文書もPRにコミット済み（Decision Log D-7）。残りは、人間によるレビューとマージだけ。Task 1をやり直さない。本文中の#94のhead `eb88300`は、このplanの作成時点の値で、その後のrestackで変わっている。
 
 承認済みrequirementsの対応表:
 
@@ -83,9 +83,9 @@ Spec: docs/design/specs/devcontainer-git-spice-repo-init/requirements.md
 | REQ-001 | 決められた3行を1つのまとまりで、git-spiceのechoの後、#94のコメントの前に置く | Task 1 手順5-6 | covered |
 | REQ-002 | `repo init`をすべての`git config --local spice.*`行より前に置く | Task 1 手順3・6（順序の確認） | covered |
 | REQ-003 | 初期化済みのクローンで再実行しても追跡中のブランチが残る（`--reset`なし） | Task 1 手順3・6（再初期化の確認） | covered |
-| REQ-004 | ほかの変更をしない。#94に触れない | Task 1 手順6（numstatの確認）、Publish handoff ゲートG1 | covered |
+| REQ-004 | スクリプトの3行と文書3つのほかは変えない。#94に触れない | Task 1 手順6（numstatの確認）、Publish handoff ゲートG1 | covered |
 | REQ-005 | ブランチ`chore/init-git-spice-in-post-create`をgit-spiceで#94のブランチの上に作る | Task 1 手順1-2 | covered |
-| REQ-006 | 英語の`chore:`コミット1つ。PRの文章のルール。PRはopen、draftでない、マージしない | Task 1 手順8（コミット）、Publish handoff P1（PRの文章） | covered |
+| REQ-006 | 英語の`chore:`コミット1つと、文書の`docs:`コミット。PRの文章のルール。PRはopen、draftでない、マージしない | Task 1 手順8（コミット）、Publish handoff P0（文書のコミット）とP1（PRの文章） | covered |
 | REQ-007 | pushの前にdry-runとpatch-idの確認。停止条件 | Publish handoff ゲートG1-G5 | covered |
 | REQ-008 | 先にPRを作り、その後`downstack submit --update-only --nav-comment=false` | Publish handoff P1-P2 | covered |
 | REQ-009 | コマンドごとの`GITHUB_TOKEN`。何も保存しない。レビュアーを足さない | Publish handoff「認証とネットワーク」 | covered |
@@ -122,7 +122,7 @@ Spec: docs/design/specs/devcontainer-git-spice-repo-init/requirements.md
   - 2つのconfigキーは`true`と`squash`
   - `origin`が届かないURLでも、`repo init`はexit 0
   - 変更前の#94のスクリプトでは、ブロックの確認が失敗する
-- `docs/design/`の下のworkflowの成果物は、rigのチェックアウトでuntrackedのまま。PRのブランチにはコミットしない（REQ-004）。
+- `docs/design/`の下のworkflowの成果物は、このplanの作成時点では、rigのチェックアウトでuntracked。要件・設計の候補・計画の3つは、Publish handoff P0でPRのブランチにコミットする（REQ-006、Decision Log D-7）。
 
 ## Proposed Implementation
 
@@ -133,7 +133,7 @@ Spec: docs/design/specs/devcontainer-git-spice-repo-init/requirements.md
 | `.devcontainer/postCreateCommand.sh` | 変更: 17行目（`echo 'Setting up git-spice...'`）の後に3行を挿入 | コンテナのセットアップ。git-spiceブロックが、#94のnavigation commentの設定の前に、クローンを初期化してmergeコマンドを設定する。 |
 | `<作業用ディレクトリ>/check-git-spice-block.sh` | リポジトリの外に作る。コミットしない | REQ-001〜REQ-003とREQ-010を確かめる使い捨てのスクリプト。失敗してから通るテストとして使う。このスクリプトのテストを置く場所はリポジトリに無く、作ることは範囲外。 |
 
-ほかのファイルは作らず、変えない。
+Task 1では、ほかのファイルを作らず、変えない。文書3つはPublish handoff P0で足す。
 
 ### Task 1: Initialize git-spice and enable squash merge in `postCreateCommand.sh`
 
@@ -153,7 +153,7 @@ Spec: docs/design/specs/devcontainer-git-spice-repo-init/requirements.md
 - AC-5: 1つのコミットを`git-spice commit create`で作っている。subjectは`chore: initialize git-spice and enable squash merge in postCreateCommand.sh`、bodyは手順8の英文で、日本語の文字を含まない。
 - AC-6: ローカルの`chore/disable-git-spice-navigation-comment`は`eb88300a7a03bf4d2c045b250c57a84dc045cbd2`のまま。何もpushしていない。
 
-- [ ] **手順1: スタックとbaseブランチを確かめる**
+- [x] **手順1: スタックとbaseブランチを確かめる**
 
 タスクの作業ディレクトリで実行する。このクローンのどのworktreeでもよい（git-spiceのデータと`.git/config`は全worktreeで共有される）。
 
@@ -170,7 +170,7 @@ git status --short -- .devcontainer/
 
 #94のブランチの上に別のブランチがある、またはSHAが違うときは、止めてタスクの結果で報告する。`main`から切らない（リポジトリのskillのスタックのルールとREQ-005が親を決めている）。
 
-- [ ] **手順2: #94のブランチの上にブランチを作る**
+- [x] **手順2: #94のブランチの上にブランチを作る**
 
 ```bash
 git checkout chore/disable-git-spice-navigation-comment
@@ -186,7 +186,7 @@ git-spice ls
 git-spice branch create chore/init-git-spice-in-post-create --no-commit --target chore/disable-git-spice-navigation-comment
 ```
 
-- [ ] **手順3: 失敗する確認スクリプトを書く**
+- [x] **手順3: 失敗する確認スクリプトを書く**
 
 確認スクリプトはリポジトリの外、たとえば`"${TMPDIR:-/tmp}/df-gpk-check/"`に作る。スクリプトは実物のスクリプトから3行を読み出して実行するので、写しではなくコミットする文面そのものを試す。
 
@@ -268,7 +268,7 @@ chmod +x "${TMPDIR:-/tmp}/df-gpk-check/check-git-spice-block.sh"
 
 コンテナにgitのglobalなidentityが無いこともあるので、作業用リポジトリにはローカルの`user.name`と`user.email`を設定する。作業用リポジトリは終了時に消える。
 
-- [ ] **手順4: 確認スクリプトが失敗することを確かめる**
+- [x] **手順4: 確認スクリプトが失敗することを確かめる**
 
 タスクの作業ディレクトリのリポジトリの根で実行する。
 
@@ -287,7 +287,7 @@ FAIL block: git-spice block differs from the expected block
 rc=1
 ```
 
-- [ ] **手順5: 3行を挿入する**
+- [x] **手順5: 3行を挿入する**
 
 `.devcontainer/postCreateCommand.sh`で、次の文字列を
 
@@ -308,7 +308,7 @@ git config --local spice.merge.method squash
 
 コメント、空行、インデント、`--reset`、`||`のfallbackは足さない。ほかの行には触れない。
 
-- [ ] **手順6: 確認スクリプトと静的な確認が通ることを確かめる**
+- [x] **手順6: 確認スクリプトと静的な確認が通ることを確かめる**
 
 ```bash
 "${TMPDIR:-/tmp}/df-gpk-check/check-git-spice-block.sh" .devcontainer/postCreateCommand.sh; echo "rc=$?"
@@ -342,16 +342,16 @@ set -eu
 
 出力が1つでも違うときは、手順5の編集を直してこの手順をやり直す。通すために確認スクリプトを変えない。
 
-- [ ] **手順7: 確認の結果を記録する**
+- [x] **手順7: 確認の結果を記録する**
 
 手順6の出力を、タスクのimplementation summaryのVerificationに写す。publishステージはそれを元にPRのTestingセクションを書く（REQ-010）。次も記録する。
 - 手順2でどちらのbranch createのコマンドを使ったか
 - 確かめていない項目: 実際のDev Containerのrebuild、shellcheck（手元に無く、このスクリプトを試すCIジョブも無い）
 - 受け入れたリスク（REQ-011）: `set -eu`なので、クローンにローカルの`main`ブランチが無いと（例: 別のブランチのsingle-branch clone）、postCreateは`repo init`で止まり、Dev Container CLIのインストールが実行されない
 
-- [ ] **手順8: git-spiceでコミットする**
+- [x] **手順8: git-spiceでコミットする**
 
-スクリプトだけをステージする。untrackedの`docs/`の成果物は含めない。
+スクリプトだけをステージする。untrackedの`docs/`の成果物は、このコミットには含めない（Publish handoff P0で別にコミットする）。
 
 ```bash
 git add .devcontainer/postCreateCommand.sh
@@ -426,6 +426,12 @@ GITHUB_TOKEN="$(gh auth token)" "$GC_CITY/assets/bin/net-retry" git-spice downst
 | G4 | restack | restackのconflictが出ていない。conflictは解決しない。 |
 | G5 | #94との結び付き（リスクR-2） | downstackのdry-runが、`chore/disable-git-spice-navigation-comment`について#94を更新し（`#94`が出る）、そのブランチに新しいPRを作ろうとしない。 |
 
+**P0: 文書をコミットする（REQ-006）。** 次の3つを、スクリプトとは別の`docs:`コミットで、`git-spice commit create`を使ってこのブランチに足す（Decision Log D-7）。
+
+- `docs/design/specs/devcontainer-git-spice-repo-init/requirements.md`
+- `docs/design/specs/devcontainer-git-spice-repo-init/design-candidate.md`
+- `docs/design/plans/active/devcontainer-git-spice-repo-init.md`
+
 **P1: 新しいPRを作る（REQ-006、REQ-008の手順1）。** `--update-only`はPRを作らないので、これを先に行う。
 
 ```bash
@@ -446,11 +452,16 @@ GITHUB_TOKEN="$(gh auth token)" "$GC_CITY/assets/bin/net-retry" git-spice branch
 ## Testing
 
 - `bash -n .devcontainer/postCreateCommand.sh` passes.
-- `git diff` against `chore/disable-git-spice-navigation-comment` shows 3 insertions and no deletions in this file only, and `grep -n` shows the `repo init` line (18) before every `git config --local spice.*` line (19, 20, 23).
+- `git diff` against `chore/disable-git-spice-navigation-comment` shows 3 insertions and no deletions in this file, and `grep -n` shows the `repo init` line (18) before every `git config --local spice.*` line (19, 20, 23).
 - In a scratch repository with a local `main` and an `origin` remote: after `repo init` and two tracked branches (`feat/a` on `main`, `feat/b` on `feat/a`), running the 3 lines again exits 0, `git-spice ls` still shows both branches with their parents, and `spice.experiment.merge` and `spice.merge.method` read `true` and `squash`.
 - In a scratch repository whose `origin` points at an unreachable URL, `repo init` exits 0, so it needs no network.
 - Not verified: an actual Dev Container rebuild, and shellcheck (not installed locally, and no CI job covers this script).
 - Note: the script keeps `set -eu` with no fallback, so postCreate now stops at `repo init` when the clone has no local `main` branch (for example, a single-branch clone of another branch), and the Dev Container CLI install does not run.
+
+## Related Documents
+
+- ✅ Plan: docs/design/plans/active/devcontainer-git-spice-repo-init.md
+- Spec: docs/design/specs/devcontainer-git-spice-repo-init/requirements.md
 ```
 
 P1の後、`"$GC_CITY/assets/bin/net-retry" gh pr view chore/init-git-spice-in-post-create --json number,state,isDraft,baseRefName,title,reviewRequests`で確かめる。期待する結果:
@@ -483,9 +494,9 @@ GITHUB_TOKEN="$(gh auth token)" "$GC_CITY/assets/bin/net-retry" git-spice downst
 | plan-review | このplanをrequirementsと照らしてレビューする。 |
 | decompose | Task 1から実装beadをちょうど1つ作る。「Publish handoff」とこの表はタスクではない。 |
 | implement | `superpowers-development-item`でTask 1を、コミットまで実行する。 |
-| review | `chore/init-git-spice-in-post-create`の1コミットをレビューする。 |
+| review | `chore/init-git-spice-in-post-create`の`chore:`コミットをレビューする。 |
 | finalize | implementation summaryとfinal reportを書く。 |
-| publish | Publish handoffを実行する。ゲートG1-G5の後、P1とP2。 |
+| publish | Publish handoffを実行する。P0、ゲートG1-G5、P1、P2の順。 |
 
 ## Non-Goals
 
@@ -497,7 +508,7 @@ GITHUB_TOKEN="$(gh auth token)" "$GC_CITY/assets/bin/net-retry" git-spice downst
 - `main`の上のほかのスタック（`ci/remove-pr-language-check`、`docs/openpencil-feature-df-d38if-2`、`feat/openpencil-feature`）。
 - リポジトリのマージ手順を変えること。`git-spice-workflow` skillは引き続き`gh pr merge --squash`でマージする。
 - どちらかのPRのマージ、PRのdraft化、レビュアーの追加。
-- `docs/design/`の下のworkflowの成果物を、PRのブランチにコミットすること。
+- `docs/design/`の下の、要件・設計の候補・計画の3つ以外のworkflowの成果物を、PRのブランチにコミットすること。
 
 ## Verification
 
@@ -507,11 +518,11 @@ GITHUB_TOKEN="$(gh auth token)" "$GC_CITY/assets/bin/net-retry" git-spice downst
 |------|----------------------------------------------------------------------|--------------|------|
 | ブロック・順序・再初期化・オフライン | `"${TMPDIR:-/tmp}/df-gpk-check/check-git-spice-block.sh" .devcontainer/postCreateCommand.sh` | `PASS`が4行、exit 0（編集前は`FAIL block`、exit 1） | REQ-001、REQ-002、REQ-003、REQ-010 |
 | 構文 | `bash -n .devcontainer/postCreateCommand.sh` | exit 0 | REQ-010 |
-| 変更は3行だけ | `git diff --numstat chore/disable-git-spice-navigation-comment...HEAD` | `3	0	.devcontainer/postCreateCommand.sh`だけ | REQ-004 |
+| スクリプトの変更は3行だけで、ほかは文書3つだけ | `git diff --numstat chore/disable-git-spice-navigation-comment...HEAD` | `3	0	.devcontainer/postCreateCommand.sh`と、`docs/design/`の下の文書3つだけ | REQ-004 |
 | `set -eu`が残り、fallbackが無い | `sed -n 2p .devcontainer/postCreateCommand.sh`、Task 1手順6の`grep -c ... \|\|` | `set -eu`、`0` | REQ-011 |
-| ブランチと親 | `git-spice ls`、`git rev-list --count chore/disable-git-spice-navigation-comment..chore/init-git-spice-in-post-create` | 新しいブランチが#94のブランチの上、`1` | REQ-005 |
-| コミットの文章 | `git log --format='%s%n%n%b' -1 chore/init-git-spice-in-post-create` | Task 1手順8のsubjectとbody。英語だけ | REQ-006 |
-| #94に触れていない | `git rev-parse chore/disable-git-spice-navigation-comment`、ゲートG1 | `eb88300a7a03bf4d2c045b250c57a84dc045cbd2`、patch-idが等しい | REQ-004、REQ-007 |
+| ブランチと親 | `git-spice ls`、`git log --format=%s chore/disable-git-spice-navigation-comment..chore/init-git-spice-in-post-create` | 新しいブランチが#94のブランチの上。`chore:`コミットが1つと、文書の`docs:`コミットだけ | REQ-005、REQ-006 |
+| コミットの文章 | `git log --format='%s%n%n%b' chore/disable-git-spice-navigation-comment..chore/init-git-spice-in-post-create` | `chore:`コミットはTask 1手順8のsubjectとbody。どのコミットも英語だけ | REQ-006 |
+| #94に触れていない | ゲートG1 | patch-idが等しい（headのSHAは、restackで変わってよい） | REQ-004、REQ-007 |
 | PRの状態 | `gh pr view chore/init-git-spice-in-post-create --json state,isDraft,baseRefName,title,reviewRequests` | `OPEN`、draftでない、baseは#94のブランチ、レビュアーなし | REQ-006、REQ-009 |
 | 1つのnative stack | P2の後: `gh pr view 94 --json baseRefName`、`git-spice ls`、GitHubのPRページ | #94のbaseは`main`、両方のPR番号が出る、1つのスタック、navigation commentなし | REQ-008 |
 | tokenを保存していない | `git config --show-origin --get-regexp 'token\|GITHUB_TOKEN'`、新しいshellで`env \| grep -c GITHUB_TOKEN` | 何も見つからない、`0` | REQ-009 |
@@ -523,7 +534,7 @@ GITHUB_TOKEN="$(gh auth token)" "$GC_CITY/assets/bin/net-retry" git-spice downst
 - R-2: git-spiceは、`chore/disable-git-spice-navigation-comment`に#94の番号をまだ表示しない。git-spice 0.33.0はsubmitのときにheadブランチからopenのPRを見つけるはずだが、dry-runはpublishステージの作業なので、ここでは確かめていない。それ以外の結果になれば、ゲートG5で止まり、mayorへ報告する。
 - R-3: `spice.experiment.merge`はgit-spiceの実験的なコマンドを有効にする。git-spiceの今後の版で動作が変わるかもしれない。
 - 曖昧な点A-1: REQ-005は、ブランチを「#94のブランチをcheckoutした状態で」作ると書いている。worktreeの配置のせいでそのcheckoutができないときは、Task 1手順2で`--target chore/disable-git-spice-navigation-comment`を使ってよい。記録される親は同じ。どちらを使ったかをタスクの結果に書く。
-- 曖昧な点A-2: リポジトリの`plans-maintenance`ルールは、planとPRの対応をPR本文のRelated DocumentsのPlan行で持つと書いている。しかし、このplanファイルはworkflowの成果物で、PRにはコミットしない（REQ-004: 変更は1ファイルの3行だけ）。リンク先の無いPlan行になるので、P1の本文にはRelated Documentsを入れない（Decision Log D-5）。
+- 曖昧な点A-2（解決済み）: `plans-maintenance`ルールはPR本文にPlan行を求めるが、作成時点では、このplanファイルをPRにコミットしない予定だった。文書もPRに含めると決めたので（Decision Log D-7）、Related DocumentsにPlan行とSpec行を書く。
 - 人間に残す質問は無い。
 
 ## Decision Log
@@ -532,5 +543,7 @@ GITHUB_TOKEN="$(gh auth token)" "$GC_CITY/assets/bin/net-retry" git-spice downst
 - D-2: 実装タスクはTask 1の1つにする。理由: ソースの変更は1ファイルの3行だけで、ブランチの作成、確認、コミットは切り離せない1つの作業単位。push、PR作成、downstack submitは、このformulaのpublishステージの作業なので`### Task`にせず、「Publish handoff」に書く（plan stepの指示の「ライフサイクルのステップを`### Task`にしない」に従う）。
 - D-3: 失敗してから通るテストは、リポジトリの外の使い捨ての確認スクリプトにする。理由: このスクリプトのテストの置き場所がリポジトリに無く、テストのコミットはrequirementsの範囲外（Out Of Scope）。スクリプトは実物から3行を読み出して実行するので、コミットする文面そのものを試せる。
 - D-4: 確認スクリプトの作業用リポジトリには、ローカルの`user.name`と`user.email`を設定する。理由: このplanを書くとき、gitのglobalなidentityが無い環境で`git commit`がexit 128で失敗した。
-- D-5: P1のPR本文はChangesとTestingだけにし、Related DocumentsのPlan行を入れない。理由: A-2のとおり、このplanファイルはPRにコミットされないので、Plan行はリンク先の無い参照になる。publishステージやレビューでPlan行が必要と判断されたら、このplanファイルをコミットする方法も含めてmayorへ相談する。
+- D-5（D-7で置き換え）: P1のPR本文はChangesとTestingだけにし、Related DocumentsのPlan行を入れない。理由: 作成時点では、このplanファイルをPRにコミットしない予定で、Plan行がリンク先の無い参照になるため。
 - D-6: このplanの作成時に、ユーザーへドラフトを示して同意を得る手順（`plans-maintenance`ルールの手順3）は行わない。理由: headlessのworkflowのlaneで、このplanの承認は次のplan-reviewステージが行う。
+- D-7: 要件・設計の候補・計画の3つの文書も、このPRに含める。PR本文のRelated Documentsに、このplan（✅付き）とrequirementsのパスを書く。理由: Gas Cityのbuildの流れは、この3つをPRに入れる決まりで、先にマージしたPR #103（`docs/design/plans/active/release-workflow-app-token.md`のD-9）と扱いを揃えるため。スクリプトの変更とは目的が違うので、別の`docs:`コミットに分ける。
+- D-8: requirementsとdesign-candidateは日本語で書く。理由: PR #100のレビューでのユーザーの指示（2026-12-30）。PR #103の同じ文書も日本語で書かれている。

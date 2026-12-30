@@ -1,23 +1,24 @@
-# Design candidate: git-spice clone setup in `.devcontainer/postCreateCommand.sh`
+# 設計の候補: `.devcontainer/postCreateCommand.sh`でgit-spiceのクローン設定を行う
 
-- Workflow root: `df-2d7` (superpowers-build); input work bead: `df-gpk`
-- Lane bead: `df-4yx` (requirements.brainstorm-design), iteration 1, attempt 1
-- Approval mode: `autonomous` (from root `gc.var.brainstorming_approval_mode`)
-- Approval status: **approved** (autonomous, design-approval lane `df-ej7`, 2026-12-26). See `approval-summary.md`.
+- Workflow root: `df-2d7`（superpowers-build）。入力のwork bead: `df-gpk`
+- Lane bead: `df-4yx`（requirements.brainstorm-design）、iteration 1、attempt 1
+- 承認の方式: `autonomous`（rootの`gc.var.brainstorming_approval_mode`による）
+- 承認の状態: **承認済み**（自律、設計の承認lane `df-ej7`、2026-12-26）。承認の根拠は「Autonomous approval basis」に書く。
+- 承認の後の変更: この文書は設計の時点の記録。要件・設計の候補・計画の3つの文書もPRに含めることは、後で決めた（`docs/design/plans/active/devcontainer-git-spice-repo-init.md`のDecision Log D-7）。下の「変更は3行だけ」「コミットは1つ」「PR本文はChangesとTesting」という記述より、D-7を優先する。
 
 ## Brainstorming checklist state (stock items 1-5)
 
-| # | Item | State |
-|---|------|-------|
-| 1 | Project context inspected | Done. See "Project context". |
-| 2 | Visual Companion decision | Not offered: no visual questions ahead (a 3-line shell change). |
-| 3 | Clarifying questions, one at a time | None needed: the human gave the exact lines, the base PR and the placement rule, and mayor's notes fix the rest. Each point the lane decided is under "Derived decisions", with its source. |
-| 4 | 2-3 approaches with tradeoffs + recommendation | Done. See "Approaches". |
-| 5 | Design presented in sections | Done. See "Design". |
+| # | 項目 | 状態 |
+|---|------|------|
+| 1 | プロジェクトの状況の調査 | 済み。「Project context」を参照。 |
+| 2 | Visual Companionを使うかの判断 | 提案しない。見た目についての問いが無いため（シェルの3行の変更）。 |
+| 3 | 確認の質問（1つずつ） | 不要。人間が、足す行、baseのPR、置き場所のルールを正確に指定し、残りはmayorのメモが決めている。laneが決めた点は、「Autonomous approval basis」に根拠とともに書く。 |
+| 4 | 2〜3の案とトレードオフ、推奨 | 済み。「Approaches」を参照。 |
+| 5 | 設計を節に分けて示す | 済み。「Design」を参照。 |
 
 ## Requested outcome
 
-From the human's request (2026-12-26 23:34 JST, quoted in `df-gpk`): stack one PR on top of open PR #94 (`chore/disable-git-spice-navigation-comment`, which adds `spice.submit.navigationComment false`). The PR adds these 3 lines to `.devcontainer/postCreateCommand.sh`:
+人間の依頼（2026-12-26 23:34 JST。`df-gpk`に引用）: openのPR #94（`chore/disable-git-spice-navigation-comment`。`spice.submit.navigationComment false`を足す）の上に、PRを1つ積む。そのPRで、`.devcontainer/postCreateCommand.sh`に次の3行を足す。
 
 ```bash
 git-spice --no-prompt repo init --trunk main --remote origin
@@ -25,71 +26,71 @@ git config --local spice.experiment.merge true
 git config --local spice.merge.method squash
 ```
 
-The setup runs every time a container is created. Running it on a clone that is already initialized must not drop tracked branches, because `--reset` is not passed. Submit downstack from the top branch as one GitHub native stack (`--update-only --nav-comment=false`), and leave the PR open for the human's review.
+この設定は、コンテナを作るたびに実行される。`--reset`を渡さないので、初期化済みのクローンで実行しても、追跡中のブランチを失ってはならない。一番上のブランチからdownstack submitして、1つのGitHub native stackにする（`--update-only --nav-comment=false`）。PRは、人間のレビューのためにopenのままにする。
 
 ## Constraints
 
-- Base is the PR #94 branch `chore/disable-git-spice-navigation-comment` (local and origin head `eb88300`, base `main`, open, not draft). Do not branch from `main`.
-- Only change: add the 3 lines to `.devcontainer/postCreateCommand.sh`. Do not change the content of #94.
-- Put the `repo init` line before the config lines, next to the setting #94 adds.
-- Follow the repo's `git-spice-workflow` skill:
-  - branch `<type>/<change>`, made with `git-spice branch create --no-commit`, then `git-spice commit create`;
-  - English commit message and PR text, with a body;
-  - PR body sections Changes / Testing;
-  - no Japanese characters in the PR title or body.
-- Run a dry-run before pushing. If the #94 branch would also be pushed, its local branch must only be a restack of origin's content (same patch-id). Stop and report to mayor, without pushing, if the content differs, the base changes or reviewers would be added. Also stop, without resolving, on any restack conflict.
-- git-spice auth: pass the gh token as `GITHUB_TOKEN` only for the command being run (`GITHUB_TOKEN="$(gh auth token)" git-spice ...`). Never store it, and never use the human's login.
-- Do not merge. Leave the PR open.
-- Network git/git-spice/read-only gh commands go through `$GC_CITY/assets/bin/net-retry` (City rule 4).
+- baseはPR #94のブランチ`chore/disable-git-spice-navigation-comment`（ローカルとoriginのheadは`eb88300`、baseは`main`、open、draftでない）。`main`からブランチを切らない。
+- 変更は、`.devcontainer/postCreateCommand.sh`に3行を足すことだけ。#94の内容は変えない。
+- `repo init`の行は、configの行より前、#94が足す設定の隣に置く。
+- リポジトリの`git-spice-workflow` skillに従う。
+  - ブランチは`<type>/<変更内容>`とし、`git-spice branch create --no-commit`で作ってから`git-spice commit create`でコミットする
+  - コミットメッセージとPRの文章は英語で、bodyを付ける
+  - PR本文のセクションはChangesとTesting
+  - PRのタイトルと本文に日本語の文字を入れない
+- pushの前にdry-runを行う。#94のブランチもpushされるなら、そのローカルブランチは、originの内容をrestackしただけのもの（patch-idが同じ）でなければならない。内容が違う、baseが変わる、レビュアーが足される、のどれかなら、pushせずに止めてmayorへ報告する。restackでconflictが起きたときも、解消せずに止める。
+- git-spiceの認証: ghのtokenを、実行するコマンドだけに`GITHUB_TOKEN`として渡す（`GITHUB_TOKEN="$(gh auth token)" git-spice ...`）。保存しない。人間のログインを使わない。
+- マージしない。PRはopenのままにする。
+- ネットワークを使うgit・git-spice・読み取りだけのghのコマンドは、`$GC_CITY/assets/bin/net-retry`を通す（City rule 4）。
 
 ## Non-goals
 
-- Making the script tolerate a `repo init` failure (for example, no local `main`). The human gave exact lines, and the script runs with `set -eu`. See Risks.
-- Adding comments or other lines to the script ("3 lines only").
-- Changing PR #94, the dev-workflow-shared copy (a separate bead/rig), CI, or the other stacks on `main` (`ci/remove-pr-language-check`, `docs/openpencil-feature-df-d38if-2`, `feat/openpencil-feature`).
-- Switching the repo's merge procedure. The skill still merges with `gh pr merge --squash`; these settings only configure git-spice's own merge command.
+- `repo init`の失敗（たとえばローカルの`main`が無い）を許すようにスクリプトを変えること。人間が行をそのまま指定しており、スクリプトは`set -eu`で動く。「Risks」を参照。
+- スクリプトにコメントやほかの行を足すこと（「3行だけ」）。
+- PR #94、dev-workflow-shared側の同じ変更（別のbeadとrig）、CI、`main`の上のほかのスタック（`ci/remove-pr-language-check`、`docs/openpencil-feature-df-d38if-2`、`feat/openpencil-feature`）を変えること。
+- リポジトリのマージ手順を変えること。skillは引き続き`gh pr merge --squash`でマージする。この設定は、git-spice自身のmergeコマンドだけに効く。
 
 ## Project context (inspected)
 
-- `.devcontainer.json` runs `bash ./.devcontainer/postCreateCommand.sh` from the workspace root. The script runs with `set -eu`.
-- On the #94 branch the git-spice block reads:
+- `.devcontainer.json`は、ワークスペースの根から`bash ./.devcontainer/postCreateCommand.sh`を実行する。スクリプトは`set -eu`で動く。
+- #94のブランチでは、git-spiceブロックは次のとおり。
   ```bash
   echo 'Setting up git-spice...'
   # Stop git-spice from adding a stack navigation comment to pull requests.
   # .git/config is shared by every worktree, so setting it once here is enough.
   git config --local spice.submit.navigationComment false
   ```
-  The script ends with `echo 'Setting up Dev Container CLI...'` / `npm install -g @devcontainers/cli`.
-- `.devcontainer/postCreateCommand.sh` is not a shared file synced from dev-workflow-shared (`.claude/shared-files.json` does not list it).
-- No CI job tests the script (`test.yaml` tests features under `src/`). `shellcheck` is not installed locally.
-- git-spice 0.33.0. `repo init --help` says: "Re-run the command on an already initialized repository to change the trunk or remotes ... Re-run with --reset to discard all stored information and untrack all branches."
-- Scratch-repo checks done during brainstorming (git-spice 0.33.0):
-  - first init: rc=0;
-  - after `branch create feat/a`, `feat/b`, a re-init with the same flags gives rc=0, and `git-spice ls` still shows `feat/a` → `feat/b`;
-  - the two `git config --local` keys persist;
-  - an unreachable `origin` URL still gives rc=0 (init does not use the network);
-  - no local `main`: rc=1, `not a branch: main`;
-  - outside a git repo: rc=1.
+  スクリプトの最後は、`echo 'Setting up Dev Container CLI...'`と`npm install -g @devcontainers/cli`。
+- `.devcontainer/postCreateCommand.sh`は、dev-workflow-sharedから同期する共有ファイルではない（`.claude/shared-files.json`に載っていない）。
+- このスクリプトを試すCIジョブは無い（`test.yaml`が試すのは`src/`の下のfeature）。`shellcheck`は手元に入っていない。
+- git-spice 0.33.0。`repo init --help`には、次のように書かれている: "Re-run the command on an already initialized repository to change the trunk or remotes ... Re-run with --reset to discard all stored information and untrack all branches."
+- ブレインストーミング中に、作業用リポジトリで確かめたこと（git-spice 0.33.0）
+  - 最初のinit: rc=0
+  - `branch create feat/a`、`feat/b`の後に同じフラグで再びinitするとrc=0で、`git-spice ls`には`feat/a` → `feat/b`が残る
+  - 2つの`git config --local`のキーが残る
+  - `origin`が届かないURLでもrc=0（initはネットワークを使わない）
+  - ローカルの`main`が無い: rc=1、`not a branch: main`
+  - gitリポジトリの外: rc=1
 
 ## Approaches
 
-**A. Recommended: insert the 3 lines as one block, in the order the human gave, right after `echo 'Setting up git-spice...'` and before #94's comment and setting.**
-- Pro: the diff is a pure 3-line insertion. #94's lines, and its comment that sits right above its own setting, stay untouched. `repo init` comes before every config line.
-- Con: the two merge settings get no explanatory comment, while the #94 setting has one. This is accepted, because the change is limited to 3 lines.
+**A. 推奨: 3行を、人間が示した順のまま1つのまとまりとして、`echo 'Setting up git-spice...'`の直後、#94のコメントと設定の前に挿入する。**
+- 利点: diffが純粋な3行の挿入になる。#94の行と、自分の設定のすぐ上にある#94のコメントに触れない。`repo init`がすべてのconfigの行より前に来る。
+- 欠点: #94の設定には説明のコメントがあるのに、mergeの2つの設定には無い。変更を3行に限るため、受け入れる。
 
-**B. `repo init` after the echo, and the two merge settings appended after #94's `navigationComment` line.**
-- Pro: also keeps the order "init before settings".
-- Con: #94's comment ("Stop git-spice from adding a stack navigation comment...") would sit above all three settings and read as if it explains the merge settings. The 3 lines are also split.
+**B. `repo init`をechoの後に置き、mergeの2つの設定を#94の`navigationComment`の行の後に足す。**
+- 利点: これも「設定の前にinit」の順を保つ。
+- 欠点: #94のコメント（"Stop git-spice from adding a stack navigation comment..."）が3つの設定すべての上に来て、mergeの設定の説明のように読める。3行も分かれる。
 
-**C. Insert the lines with new explanatory comments, or a `|| echo` fallback.**
-- Pro: easier to read, and container creation would not stop on edge cases.
-- Con: goes beyond "only these 3 lines" and changes the human's exact lines. Rejected.
+**C. 説明のコメントや`|| echo`のfallbackを付けて挿入する。**
+- 利点: 読みやすくなり、特殊な場合でもコンテナの作成が止まらない。
+- 欠点: 「この3行だけ」を超え、人間が指定した行を変えてしまう。採らない。
 
 ## Design
 
-### 1. Script change
+### 1. スクリプトの変更
 
-The resulting git-spice block in `.devcontainer/postCreateCommand.sh`:
+変更後の`.devcontainer/postCreateCommand.sh`のgit-spiceブロック:
 
 ```bash
 echo 'Setting up git-spice...'
@@ -101,92 +102,92 @@ git config --local spice.merge.method squash
 git config --local spice.submit.navigationComment false
 ```
 
-Nothing else in the file changes. `--no-prompt` keeps container creation non-interactive. The git-spice data (`refs/spice/data`) and `.git/config` are shared by all worktrees, so running this once per clone is enough.
+ファイルのほかの部分は変えない。`--no-prompt`により、コンテナの作成中に入力を求めない。git-spiceのデータ（`refs/spice/data`）と`.git/config`は全worktreeで共有されるので、クローンごとに1回実行すれば足りる。
 
-### 2. Branch, commit, PR
+### 2. ブランチ、コミット、PR
 
-- Branch: `chore/init-git-spice-in-post-create`. The type matches #94 (`chore`): it is dev-environment setup that end users never see, and no other type fits (not build or ci). Create it with `git-spice branch create --no-commit` while `chore/disable-git-spice-navigation-comment` is checked out. Run `git-spice ls --all` first, per the skill.
-- Commit: one commit made with `git-spice commit create`. English subject, for example `chore: initialize git-spice and enable squash merge in postCreateCommand.sh`, plus a body giving the reason: every new container gets a git-spice-ready clone, and re-running is safe without `--reset`. Show the Japanese translation before committing, as the skill asks.
-- PR: title equal to the commit subject. Body sections:
-  - Changes: final-state description of the 3 lines and why each exists.
-  - Testing: see section 4, including what could not be verified.
-  - The base is #94's branch.
-- Not a draft: the repo procedure has no draft rule, and #94 is not a draft.
+- ブランチ: `chore/init-git-spice-in-post-create`。typeは#94と同じ`chore`。エンドユーザーには見えない開発環境の設定で、ほかに合うtypeが無い（buildでもciでもない）。`chore/disable-git-spice-navigation-comment`をcheckoutした状態で、`git-spice branch create --no-commit`で作る。skillに従い、先に`git-spice ls --all`を実行する。
+- コミット: `git-spice commit create`で1つ作る。subjectは英語（例: `chore: initialize git-spice and enable squash merge in postCreateCommand.sh`）。bodyに理由を書く: 新しいコンテナごとにgit-spiceがすぐ使えるクローンが用意され、`--reset`が無いので再実行しても安全。skillが求めるとおり、コミットの前に日本語訳を示す。
+- PR: タイトルはコミットのsubjectと同じ。本文のセクションは次のとおり。
+  - Changes: 3行の最終状態と、それぞれがある理由。
+  - Testing: 4節を参照。確かめられなかったことも書く。
+  - baseは#94のブランチ。
+- draftにしない: リポジトリの手順にdraftのルールは無く、#94もdraftではない。
 
-### 3. Submit sequence
+### 3. submitの順序
 
-1. With the new branch checked out, run dry-runs before any push:
-   - `git-spice branch submit --dry-run --no-prompt --nav-comment=false`;
-   - `git-spice downstack submit --dry-run --update-only --nav-comment=false --no-prompt`.
-   Check whether #94's branch would be pushed. If it would, compare `git patch-id` of local vs `origin/chore/disable-git-spice-navigation-comment` (currently equal SHAs `eb88300`).
-2. Create the new PR. `--update-only` never creates a PR, so this step comes first: `git-spice branch submit --no-prompt --nav-comment=false` with the title and body from section 2, and base = #94's branch.
-3. From the new (top) branch, run `git-spice downstack submit --update-only --nav-comment=false --no-prompt`. This puts #94 and the new PR into one GitHub native stack.
-4. Stop and report to mayor, without pushing further, on:
-   - a patch-id mismatch;
-   - a base change for #94;
-   - reviewers being added;
-   - a restack conflict.
-5. Pass `GITHUB_TOKEN` per command from `gh auth token`, and wrap network commands with `net-retry`.
+1. 新しいブランチをcheckoutした状態で、pushの前にdry-runを行う。
+   - `git-spice branch submit --dry-run --no-prompt --nav-comment=false`
+   - `git-spice downstack submit --dry-run --update-only --nav-comment=false --no-prompt`
+   #94のブランチがpushされるかを確かめる。されるなら、ローカルと`origin/chore/disable-git-spice-navigation-comment`の`git patch-id`を比べる（現在はどちらのSHAも`eb88300`）。
+2. 新しいPRを作る。`--update-only`はPRを作らないので、これを先に行う: `git-spice branch submit --no-prompt --nav-comment=false`。タイトルと本文は2節のとおり、baseは#94のブランチ。
+3. 新しい（一番上の）ブランチから、`git-spice downstack submit --update-only --nav-comment=false --no-prompt`を実行する。これで#94と新しいPRが1つのGitHub native stackになる。
+4. 次のどれかが起きたら、それ以上pushせずに止め、mayorへ報告する。
+   - patch-idの不一致
+   - #94のbaseの変更
+   - レビュアーの追加
+   - restackのconflict
+5. `GITHUB_TOKEN`は`gh auth token`から取り、コマンドごとに渡す。ネットワークを使うコマンドは`net-retry`で包む。
 
-### 4. Verification (goes into the PR's Testing section)
+### 4. 確認（PRのTestingセクションに書く）
 
-- `bash -n .devcontainer/postCreateCommand.sh` passes.
-- `git diff chore/disable-git-spice-navigation-comment` shows only the 3 added lines, and the `repo init` line comes before every `git config` line in the git-spice block (`grep -n`).
-- In a scratch clone:
-  1. init;
-  2. create two tracked branches;
-  3. run the 3 lines again;
-  4. confirm with `git-spice ls` that the branches are still tracked and that the config keys are set.
-- In the scratch clone, also confirm `repo init` succeeds when `origin` is unreachable, which shows it needs no network.
-- Not verified, and the Testing section says so:
-  - an actual Dev Container rebuild;
-  - shellcheck (not installed locally, and no CI job covers this script).
+- `bash -n .devcontainer/postCreateCommand.sh`が通る。
+- `git diff chore/disable-git-spice-navigation-comment`に出るのは足した3行だけで、git-spiceブロックでは`repo init`の行がすべての`git config`の行より前にある（`grep -n`）。
+- 作業用のクローンで次を行う。
+  1. initする
+  2. 追跡されるブランチを2つ作る
+  3. 3行をもう一度実行する
+  4. `git-spice ls`でブランチがまだ追跡されていること、configのキーが設定されていることを確かめる
+- 作業用のクローンで、`origin`に届かないときも`repo init`が成功することを確かめる。ネットワークが要らないことが分かる。
+- 確かめていないこと。Testingセクションにもそう書く。
+  - 実際のDev Containerのrebuild
+  - shellcheck（手元に入っておらず、このスクリプトを試すCIジョブも無い）
 
-### 5. Error handling
+### 5. エラーの扱い
 
-`set -eu` stays. If `repo init` fails, the script stops before the Dev Container CLI install, and the error is visible in the postCreate log. Two cases cause this: no local `main` branch (for example, a single-branch clone of another branch), or a workspace that is not a git repo. This matches how the existing `git config --local` line already behaves outside a git repo.
+`set -eu`は残す。`repo init`が失敗すると、スクリプトはDev Container CLIのインストールの前に止まり、エラーはpostCreateのログに出る。これが起きるのは2つの場合: ローカルの`main`ブランチが無い（たとえば、別のブランチのsingle-branch clone）か、ワークスペースがgitリポジトリでない。後者は、今ある`git config --local`の行がgitリポジトリの外で失敗するのと同じ。
 
 ## Acceptance criteria
 
-1. The new branch's parent is `chore/disable-git-spice-navigation-comment`. Its only diff from that parent is the 3 lines, in the order given, inside the git-spice block.
-2. `git-spice --no-prompt repo init --trunk main --remote origin` comes before `git config --local spice.experiment.merge true`, `git config --local spice.merge.method squash` and `git config --local spice.submit.navigationComment false`.
-3. The #94 branch content is unchanged (same patch-id as origin), and its PR base is still `main`.
-4. A new open PR (not merged) exists with base = #94's branch. Its title and body are in English, with no Japanese characters, and follow the commit convention. Its body has Changes and Testing sections.
-5. #94 and the new PR are submitted downstack with `--update-only --nav-comment=false` from the new branch, and they appear as one native stack on GitHub.
-6. The Testing section reports:
-   - the re-init check showing tracked branches are kept;
-   - the `bash -n` result;
-   - what could not be verified.
-7. No token is stored, and no reviewers are added.
+1. 新しいブランチの親は`chore/disable-git-spice-navigation-comment`。その親とのdiffは、git-spiceブロックの中の、示された順の3行だけ。
+2. `git-spice --no-prompt repo init --trunk main --remote origin`が、`git config --local spice.experiment.merge true`、`git config --local spice.merge.method squash`、`git config --local spice.submit.navigationComment false`より前にある。
+3. #94のブランチの内容は変わらず（originとpatch-idが同じ）、そのPRのbaseは`main`のまま。
+4. baseが#94のブランチの、新しいopenのPR（マージしていない）がある。タイトルと本文は英語で、日本語の文字が無く、コミット規約に従う。本文にChangesとTestingのセクションがある。
+5. #94と新しいPRが、新しいブランチから`--update-only --nav-comment=false`でdownstack submitされ、GitHubで1つのnative stackとして表示される。
+6. Testingセクションに次が書いてある。
+   - 追跡中のブランチが残ることを示す、再初期化の確認
+   - `bash -n`の結果
+   - 確かめられなかったこと
+7. tokenを保存しておらず、レビュアーを足していない。
 
 ## Risks
 
-- A clone without a local `main` now fails postCreate with `set -eu`. This is accepted per the exact-lines constraint. Mention it in the PR's Testing or notes if relevant.
-- `spice.experiment.merge` enables an experimental git-spice command. Its behaviour may change in later git-spice versions.
-- GitHub native stack handling depends on git-spice 0.33.0 support. If downstack submit does not form a native stack, stop and report to mayor.
+- ローカルの`main`が無いクローンでは、`set -eu`によりpostCreateが失敗するようになる。行をそのまま使うという制約により、受け入れる。必要ならPRのTestingか注記に書く。
+- `spice.experiment.merge`は、git-spiceの実験的なコマンドを有効にする。git-spiceの今後の版で動作が変わるかもしれない。
+- GitHub native stackの扱いは、git-spice 0.33.0の対応に依存する。downstack submitでnative stackにならなければ、止めてmayorへ報告する。
 
 ## Unresolved questions
 
-None. No human answer is required.
+なし。人間の回答は要らない。
 
 ## Autonomous approval basis
 
-The human's request fixes:
-- the exact lines;
-- the base PR;
-- the order (init before the settings);
-- the submit flags;
-- the review-only outcome.
+人間の依頼が、次を決めている。
+- 足す行そのもの
+- baseのPR
+- 順序（設定の前にinit）
+- submitのフラグ
+- レビューまでで止めること
 
-Mayor's notes in `df-gpk` fix the safety stops, the auth handling and the verification scope. The points the lane decided are:
-- placement Approach A;
-- no comments;
-- branch type and name;
-- not a draft;
-- creating the PR before `--update-only`.
+`df-gpk`にあるmayorのメモが、安全のために止まる条件、認証の扱い、確認の範囲を決めている。laneが決めたのは次の点。
+- 置き場所（Approach A）
+- コメントを付けないこと
+- ブランチのtypeと名前
+- draftにしないこと
+- `--update-only`の前にPRを作ること
 
-Each of these follows from those constraints or from the repo skill. None adds a requirement.
+どれも、上の制約かリポジトリのskillから導かれる。要件を足すものは無い。
 
 ## Workflow note
 
-The setup lane `df-352` closed with `gc.outcome=fail`: the city `.gc/scripts` is read-only, so `checks/design-review-approved.sh` could not be refreshed. This lane still ran and wrote this candidate under the artifact root. The approval gate may be affected.
+setup lane `df-352`は`gc.outcome=fail`で閉じた。cityの`.gc/scripts`が読み取り専用で、`checks/design-review-approved.sh`を更新できなかったため。このlaneはそれでも動き、この候補をartifact rootの下に書いた。承認のゲートに影響するかもしれない。

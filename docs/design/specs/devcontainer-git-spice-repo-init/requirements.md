@@ -13,11 +13,9 @@ producer:
 status: approved
 trace:
   upstream:
-    - path: docs/design/specs/devcontainer-git-spice-repo-init/brainstorming/design-candidate.md
-      hash: sha256:6dcb60138e2c7a2078cf272f0e13e7c0dd7c5cb6927d077e254085bae9326e90
+    - path: docs/design/specs/devcontainer-git-spice-repo-init/design-candidate.md
+      hash: sha256:670c0ec135785a5fc8e57128a0d1a15235edf894f0107ab5be39976facb74b18
       ids: [REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006, REQ-007, REQ-008, REQ-009, REQ-010, REQ-011]
-    - path: docs/design/specs/devcontainer-git-spice-repo-init/brainstorming/approval-summary.md
-      hash: sha256:2790a8af4cd6ceda8f7bbd571d13146c68a5363e9cbd9f267dcdd53aec97eb69
     - path: beads/df-gpk
       hash: bead:df-gpk
   coverage:
@@ -45,55 +43,56 @@ trace:
       status: covered
 ---
 
-# Requirements: git-spice clone setup in `.devcontainer/postCreateCommand.sh`
+# Requirements: `.devcontainer/postCreateCommand.sh`でgit-spiceのクローン設定を行う
 
-- Workflow root: `df-2d7` (superpowers-build); input work bead: `df-gpk`
-- Producer lane: `df-a67` (requirements.write-requirements-spec), iteration 1, attempt 1
-- Approved design: `docs/design/specs/devcontainer-git-spice-repo-init/brainstorming/design-candidate.md` (approved autonomously by lane `df-ej7`; see `approval-summary.md`)
-- Design-doc mirror: none. This artifact already lives in the target repository, under the repository's own spec location (`docs/design/specs/`). A second copy under `docs/superpowers/specs/` would add a directory that the repository does not use. This lane commits nothing.
+- Workflow root: `df-2d7`（superpowers-build）。入力のwork bead: `df-gpk`
+- 作成したlane: `df-a67`（requirements.write-requirements-spec）、iteration 1、attempt 1
+- 承認済み設計: `docs/design/specs/devcontainer-git-spice-repo-init/design-candidate.md`（lane `df-ej7`が自律的に承認した）
+- 設計文書の写し: なし。この文書は、すでにリポジトリのspecの置き場所（`docs/design/specs/`）にある。`docs/superpowers/specs/`にも置くと、リポジトリが使っていないディレクトリが増える。このlaneは何もコミットしない。
+- 承認の後の変更: 要件・設計の候補・計画の3つの文書もPRに含めることを、後で決めた（`docs/design/plans/active/devcontainer-git-spice-repo-init.md`のDecision Log D-7）。REQ-004、REQ-006と、それに対応する受け入れ基準は、この決定に合わせてある。
 
 ## Coverage
 
-| ID | Requirement | Status |
-|----|-------------|--------|
-| REQ-001 | Insert the exact 3 lines, as one block, in the given order, right after `echo 'Setting up git-spice...'` | covered |
-| REQ-002 | `repo init` comes before every `git config --local spice.*` line | covered |
-| REQ-003 | Re-running the setup on an initialized clone keeps tracked branches (no `--reset`) | covered |
-| REQ-004 | No other change: the content of PR #94 and the rest of the script stay as they are | covered |
-| REQ-005 | One branch `chore/init-git-spice-in-post-create`, stacked on PR #94's branch, made with git-spice | covered |
-| REQ-006 | One English commit; the PR follows the repo's PR rules, is open, not a draft, and not merged | covered |
-| REQ-007 | Dry-run and patch-id check before any push, with the listed stop conditions | covered |
-| REQ-008 | Create the PR, then submit downstack with `--update-only --nav-comment=false` so #94 and the new PR form one native stack | covered |
-| REQ-009 | Auth with a per-command `GITHUB_TOKEN` from `gh auth token`; nothing stored; no reviewers added | covered |
-| REQ-010 | Verification is run, and the PR's Testing section reports what was and was not verified | covered |
-| REQ-011 | `set -eu` stays, and there is no failure fallback; the no-local-`main` risk is stated in the PR | covered |
+| ID | 要件 | Status |
+|----|------|--------|
+| REQ-001 | 指定の3行を、1つのまとまりで、示された順に、`echo 'Setting up git-spice...'`の直後に挿入する | covered |
+| REQ-002 | `repo init`は、すべての`git config --local spice.*`の行より前に来る | covered |
+| REQ-003 | 初期化済みのクローンで設定を再実行しても、追跡中のブランチが残る（`--reset`なし） | covered |
+| REQ-004 | ほかは変えない。変えるのはスクリプトの3行とこの変更の文書3つだけで、PR #94の内容とスクリプトの残りはそのまま | covered |
+| REQ-005 | ブランチは`chore/init-git-spice-in-post-create`の1つ。PR #94のブランチの上に、git-spiceで作って積む | covered |
+| REQ-006 | スクリプトの`chore:`コミットを1つと、文書の`docs:`コミット。どちらも英語。PRはリポジトリのPRのルールに従い、openで、draftでなく、マージしない | covered |
+| REQ-007 | pushの前に、dry-runとpatch-idの確認を行う。止まる条件は下のとおり | covered |
+| REQ-008 | PRを作ってから、`--update-only --nav-comment=false`でdownstack submitし、#94と新しいPRを1つのnative stackにする | covered |
+| REQ-009 | 認証は、`gh auth token`から取った`GITHUB_TOKEN`をコマンドごとに渡す。何も保存しない。レビュアーを足さない | covered |
+| REQ-010 | 確認を実行し、確かめたことと確かめていないことをPRのTestingセクションに書く | covered |
+| REQ-011 | `set -eu`を残し、失敗時のfallbackを付けない。ローカルの`main`が無いときのリスクをPRに書く | covered |
 
 ## Problem Statement
 
-A new Dev Container gets a clone that git-spice has not initialized, and git-spice's merge command is not set up. Each person has to run `git-spice repo init` and set the merge config by hand. The human asked (2026-12-26 23:34 JST, quoted in `df-gpk`) for `.devcontainer/postCreateCommand.sh` to do this every time a container is created. The change is stacked as one PR on open PR #94 (`chore/disable-git-spice-navigation-comment`, which adds `spice.submit.navigationComment false`), and the PR is left open for the human's review.
+新しいDev Containerのクローンは、git-spiceで初期化されておらず、git-spiceのmergeコマンドも設定されていない。各自が、`git-spice repo init`の実行とmergeの設定を手で行う必要がある。人間は、コンテナを作るたびに`.devcontainer/postCreateCommand.sh`がこれを行うよう依頼した（2026-12-26 23:34 JST。`df-gpk`に引用）。変更は、openのPR #94（`chore/disable-git-spice-navigation-comment`。`spice.submit.navigationComment false`を足す）の上に1つのPRとして積み、人間のレビューのためにopenのままにする。
 
 ## W6H
 
-| Question | Answer |
-|----------|--------|
-| Who | Developers who create a Dev Container for this repository. The change is made by the implementation lane; the human reviews the PR. |
-| What | Add 3 lines to `.devcontainer/postCreateCommand.sh`: `git-spice --no-prompt repo init --trunk main --remote origin`, `git config --local spice.experiment.merge true`, `git config --local spice.merge.method squash`. |
-| When | The lines run on every container creation (postCreate). The PR is made now, on top of open PR #94. |
-| Where | `.devcontainer/postCreateCommand.sh`, in the git-spice block. Branch `chore/init-git-spice-in-post-create`, with parent `chore/disable-git-spice-navigation-comment` (local and origin head `eb88300a7a03bf4d2c045b250c57a84dc045cbd2`, PR base `main`). |
-| Why | Every new container gets a clone that git-spice is ready to use, and git-spice's own merge command squash-merges. |
-| Which | Approach A of the design: the 3 lines inserted as one block between the git-spice echo and #94's comment and setting. Approaches B (split lines) and C (extra comments or a fallback) are rejected. |
-| How | `git-spice branch create --no-commit`, then `git-spice commit create`; dry-runs; `git-spice branch submit` to create the PR; then `git-spice downstack submit --update-only --nav-comment=false --no-prompt` from the new branch. |
+| 問い | 答え |
+|------|------|
+| Who | このリポジトリのDev Containerを作る開発者。変更は実装laneが行い、PRは人間がレビューする。 |
+| What | `.devcontainer/postCreateCommand.sh`に3行を足す: `git-spice --no-prompt repo init --trunk main --remote origin`、`git config --local spice.experiment.merge true`、`git config --local spice.merge.method squash`。PRには、`docs/design/`の下の要件・設計の候補・計画も足す。 |
+| When | 3行は、コンテナを作るたびに実行される（postCreate）。PRは今、openのPR #94の上に作る。 |
+| Where | `.devcontainer/postCreateCommand.sh`のgit-spiceブロックと、`docs/design/`の下の文書3つ。ブランチは`chore/init-git-spice-in-post-create`で、親は`chore/disable-git-spice-navigation-comment`（この文書の作成時点で、ローカルとoriginのheadは`eb88300a7a03bf4d2c045b250c57a84dc045cbd2`、PRのbaseは`main`）。 |
+| Why | 新しいコンテナごとに、git-spiceがすぐ使えるクローンが用意される。git-spice自身のmergeコマンドはsquash mergeになる。 |
+| Which | 設計のApproach A: 3行を1つのまとまりとして、git-spiceのechoと、#94のコメントと設定の間に挿入する。Approach B（行を分ける）とApproach C（コメントやfallbackを足す）は採らない。 |
+| How | `git-spice branch create --no-commit`、`git-spice commit create`、dry-run、PRを作る`git-spice branch submit`の順に行い、その後、新しいブランチから`git-spice downstack submit --update-only --nav-comment=false --no-prompt`を実行する。 |
 
 ## User Stories
 
-- US-1: As a developer, when I create a Dev Container, I want the clone to be initialized for git-spice with trunk `main` and remote `origin`, so I can use git-spice at once. (REQ-001, REQ-002)
-- US-2: As a developer whose clone already tracks git-spice branches, I want re-creating the container to keep those branches tracked. (REQ-003)
-- US-3: As a developer, I want git-spice's merge command to be enabled and to squash-merge, which matches the repository's squash merges. (REQ-001)
-- US-4: As the reviewing human, I want one open PR stacked on #94, in one GitHub native stack with #94, with #94's content unchanged, so I can review the stack as a whole. (REQ-004 to REQ-008)
+- US-1: 開発者として、Dev Containerを作ったら、クローンがtrunk `main`、remote `origin`でgit-spice用に初期化されていてほしい。git-spiceをすぐに使えるようにするため。（REQ-001、REQ-002）
+- US-2: すでにgit-spiceでブランチを追跡しているクローンを持つ開発者として、コンテナを作り直しても、それらのブランチが追跡されたままであってほしい。（REQ-003）
+- US-3: 開発者として、git-spiceのmergeコマンドが有効で、squash mergeをするようになっていてほしい。リポジトリのsquash mergeに合わせるため。（REQ-001）
+- US-4: レビューする人間として、#94の上に積まれたopenのPRが1つほしい。#94と1つのGitHub native stackになり、#94の内容が変わらないこと。スタック全体をレビューできるようにするため。（REQ-004〜REQ-008）
 
 ## Technical Stories
 
-- TS-1: Edit the git-spice block of `.devcontainer/postCreateCommand.sh` on the new branch so that it reads exactly as below. Nothing else in the file changes. (REQ-001, REQ-002, REQ-004)
+- TS-1: 新しいブランチで`.devcontainer/postCreateCommand.sh`のgit-spiceブロックを編集し、下のとおりにする。ファイルのほかの部分は変えない。（REQ-001、REQ-002、REQ-004）
 
   ```bash
   echo 'Setting up git-spice...'
@@ -105,121 +104,121 @@ A new Dev Container gets a clone that git-spice has not initialized, and git-spi
   git config --local spice.submit.navigationComment false
   ```
 
-- TS-2: Follow the repository's `git-spice-workflow` skill. (REQ-005, REQ-006)
-  1. Run `git-spice ls --all`.
-  2. Check out `chore/disable-git-spice-navigation-comment` and run `git-spice branch create chore/init-git-spice-in-post-create --no-commit`.
-  3. Make one commit with `git-spice commit create`. Show the Japanese translation of the message before committing, as the skill asks.
-- TS-3: Before any push, run both dry-runs. If #94's branch would also be pushed, compare `git patch-id` of local and origin. (REQ-007)
+- TS-2: リポジトリの`git-spice-workflow` skillに従う。（REQ-005、REQ-006）
+  1. `git-spice ls --all`を実行する。
+  2. `chore/disable-git-spice-navigation-comment`をcheckoutし、`git-spice branch create chore/init-git-spice-in-post-create --no-commit`を実行する。
+  3. `git-spice commit create`で、スクリプトの変更を1つのコミットにする。文書は別の`docs:`コミットにする。skillが求めるとおり、コミットの前にメッセージの日本語訳を示す。
+- TS-3: pushの前に、2つのdry-runを実行する。#94のブランチもpushされるなら、ローカルとoriginの`git patch-id`を比べる。（REQ-007）
   - `git-spice branch submit --dry-run --no-prompt --nav-comment=false`
   - `git-spice downstack submit --dry-run --update-only --nav-comment=false --no-prompt`
-- TS-4: Submit in this order. (REQ-008)
-  1. Create the PR with `git-spice branch submit --no-prompt --nav-comment=false`, with the title and body from REQ-006 and base = #94's branch. `--update-only` never creates a PR, so this step comes first.
-  2. From the new branch, run `git-spice downstack submit --update-only --nav-comment=false --no-prompt`.
-- TS-5: Prefix every network `git`/`git-spice`/read-only `gh` command with `$GC_CITY/assets/bin/net-retry` (City rule 4). Pass the token only for that command, for example `GITHUB_TOKEN="$(gh auth token)" "$GC_CITY/assets/bin/net-retry" git-spice ...`. (REQ-009)
+- TS-4: 次の順でsubmitする。（REQ-008）
+  1. `git-spice branch submit --no-prompt --nav-comment=false`でPRを作る。タイトルと本文はREQ-006のとおり、baseは#94のブランチ。`--update-only`はPRを作らないので、これを先に行う。
+  2. 新しいブランチから、`git-spice downstack submit --update-only --nav-comment=false --no-prompt`を実行する。
+- TS-5: ネットワークを使う`git`・`git-spice`・読み取りだけの`gh`のコマンドには、すべて前に`$GC_CITY/assets/bin/net-retry`を付ける（City rule 4）。tokenはそのコマンドだけに渡す。例: `GITHUB_TOKEN="$(gh auth token)" "$GC_CITY/assets/bin/net-retry" git-spice ...`。（REQ-009）
 
 ## Behavior Requirements
 
-- REQ-001: The script contains these 3 lines, exactly as written, as one consecutive block, in this order, right after `echo 'Setting up git-spice...'` and right before #94's comment line `# Stop git-spice from adding a stack navigation comment to pull requests.`:
+- REQ-001: スクリプトに、次の3行が、書かれたとおりに、連続した1つのまとまりとして、この順にある。場所は`echo 'Setting up git-spice...'`の直後、#94のコメント行`# Stop git-spice from adding a stack navigation comment to pull requests.`の直前。
   1. `git-spice --no-prompt repo init --trunk main --remote origin`
   2. `git config --local spice.experiment.merge true`
   3. `git config --local spice.merge.method squash`
 
-  No comment or other line is added with them.
-- REQ-002: In the git-spice block, the `repo init` line comes before all three `git config --local spice.*` lines: `spice.experiment.merge`, `spice.merge.method` and `spice.submit.navigationComment`.
-- REQ-003: The `repo init` line does not pass `--reset`. Running the git-spice block again on a clone that is already initialized exits 0 and keeps every tracked branch and its parent.
-- REQ-004: The only diff between the new branch and `chore/disable-git-spice-navigation-comment` is the 3 added lines (3 insertions, 0 deletions, one file). The commits and content of #94's branch are not changed, and #94's PR base stays `main`.
-- REQ-005: The new branch is named `chore/init-git-spice-in-post-create`. It is made with `git-spice branch create --no-commit` while #94's branch is checked out, and git-spice tracks it with parent `chore/disable-git-spice-navigation-comment`. It is not cut from `main`.
-- REQ-006: Commit and PR text:
-  - There is exactly one commit, made with `git-spice commit create`.
-  - The subject is an English Conventional Commit of type `chore`, for example `chore: initialize git-spice and enable squash merge in postCreateCommand.sh`.
-  - The body gives the reason: every new container gets a clone that git-spice is ready to use, and re-running is safe because `--reset` is not passed.
-  - The PR title equals the commit subject.
-  - The PR body is in English, has a `Changes` section (the final state: the 3 lines and why each exists) and a `Testing` section (REQ-010).
-  - The PR title and body contain no Japanese characters.
-  - The PR base is #94's branch. The PR is not a draft, stays open, and is not merged.
-- REQ-007: Before any push, both dry-runs in TS-3 are run. If either shows that #94's branch would be pushed, `git patch-id --stable` of local `chore/disable-git-spice-navigation-comment` must equal that of `origin/chore/disable-git-spice-navigation-comment`. The lane stops, pushes nothing further, and reports to mayor in any of these cases:
-  - the patch-ids differ;
-  - #94's PR base would change;
-  - reviewers would be added;
-  - a restack has a conflict. The lane does not resolve the conflict.
-- REQ-008: The PR is first created with `git-spice branch submit` (TS-4 step 1). Then `git-spice downstack submit --update-only --nav-comment=false --no-prompt` is run from the new branch, and #94 and the new PR appear as one GitHub native stack. If they do not, the lane stops and reports to mayor.
-- REQ-009: git-spice auth uses `GITHUB_TOKEN="$(gh auth token)"`, set only for the command being run. The token is not written to any file, config or environment that outlives the command, and the human's login is not used. No reviewers are added to either PR.
-- REQ-010: The implementation runs these checks and the PR's Testing section reports each result:
-  - `bash -n .devcontainer/postCreateCommand.sh` passes.
-  - `git diff chore/disable-git-spice-navigation-comment -- .devcontainer/postCreateCommand.sh` shows only the 3 added lines, and `grep -n` shows the `repo init` line before every `git config` line of the git-spice block.
-  - In a scratch git repository with a local `main` and an `origin` remote:
-    1. run `repo init`;
-    2. create two tracked branches;
-    3. run the 3 lines again;
-    4. check that `git-spice ls` still shows both branches with their parents;
-    5. check that `git config --local --get spice.experiment.merge` gives `true` and `git config --local --get spice.merge.method` gives `squash`.
-  - In the scratch repository, `repo init` exits 0 when `origin` points at an unreachable URL, which shows it needs no network.
-  - The Testing section states what was not verified: an actual Dev Container rebuild, and shellcheck (not installed locally, and no CI job covers this script).
-- REQ-011: The script keeps `set -eu`, and no `||` fallback is added. The PR (in Testing or a notes line) states the accepted risk: postCreate now stops at `repo init` when the clone has no local `main` branch (for example, a single-branch clone of another branch), and the Dev Container CLI install does not run.
+  コメントやほかの行は一緒に足さない。
+- REQ-002: git-spiceブロックで、`repo init`の行は、3つの`git config --local spice.*`の行（`spice.experiment.merge`、`spice.merge.method`、`spice.submit.navigationComment`）のすべてより前に来る。
+- REQ-003: `repo init`の行は`--reset`を渡さない。初期化済みのクローンでgit-spiceブロックをもう一度実行するとexit 0になり、追跡中のブランチとその親がすべて残る。
+- REQ-004: 新しいブランチと`chore/disable-git-spice-navigation-comment`のdiffは、スクリプトに足した3行（3 insertions、0 deletions）と、`docs/design/`の下の要件・設計の候補・計画の3つの文書だけ。#94のブランチのコミットと内容は変えず、#94のPRのbaseは`main`のまま。
+- REQ-005: 新しいブランチの名前は`chore/init-git-spice-in-post-create`。#94のブランチをcheckoutした状態で`git-spice branch create --no-commit`で作り、git-spiceは親を`chore/disable-git-spice-navigation-comment`として追跡する。`main`からは切らない。
+- REQ-006: コミットとPRの文章:
+  - スクリプトの変更は、`git-spice commit create`で作ったちょうど1つのコミットにする。文書は別の`docs:`コミットにする。
+  - スクリプトのコミットのsubjectは、typeが`chore`の英語のConventional Commit。例: `chore: initialize git-spice and enable squash merge in postCreateCommand.sh`。
+  - そのbodyに理由を書く: 新しいコンテナごとに、git-spiceがすぐ使えるクローンが用意される。`--reset`を渡さないので、再実行しても安全。
+  - PRのタイトルは、スクリプトのコミットのsubjectと同じ。
+  - PRの本文は英語で、`Changes`セクション（最終状態。3行とそれぞれがある理由）、`Testing`セクション（REQ-010）、`Related Documents`セクション（計画とこの文書のパス）を持つ。
+  - PRのタイトルと本文に、日本語の文字を入れない。
+  - PRのbaseは#94のブランチ。PRはdraftでなく、openのままで、マージしない。
+- REQ-007: pushの前に、TS-3の2つのdry-runを実行する。どちらかで#94のブランチがpushされると分かったら、ローカルの`chore/disable-git-spice-navigation-comment`と`origin/chore/disable-git-spice-navigation-comment`の`git patch-id --stable`が等しくなければならない。次のどれかなら、laneは止まり、それ以上pushせず、mayorへ報告する。
+  - patch-idが違う
+  - #94のPRのbaseが変わる
+  - レビュアーが足される
+  - restackでconflictが起きる。laneはconflictを解消しない。
+- REQ-008: 先に`git-spice branch submit`でPRを作る（TS-4の手順1）。その後、新しいブランチから`git-spice downstack submit --update-only --nav-comment=false --no-prompt`を実行し、#94と新しいPRが1つのGitHub native stackとして表示される。そうならなければ、laneは止まり、mayorへ報告する。
+- REQ-009: git-spiceの認証には`GITHUB_TOKEN="$(gh auth token)"`を使い、実行するコマンドだけに設定する。tokenを、ファイル、config、コマンドの後まで残る環境に書かない。人間のログインは使わない。どちらのPRにもレビュアーを足さない。
+- REQ-010: 実装で次の確認を行い、それぞれの結果をPRのTestingセクションに書く。
+  - `bash -n .devcontainer/postCreateCommand.sh`が通る。
+  - `git diff chore/disable-git-spice-navigation-comment -- .devcontainer/postCreateCommand.sh`に出るのは足した3行だけで、`grep -n`では、`repo init`の行がgit-spiceブロックのすべての`git config`の行より前にある。
+  - ローカルの`main`と`origin`のremoteを持つ、作業用のgitリポジトリで次を行う。
+    1. `repo init`を実行する
+    2. 追跡されるブランチを2つ作る
+    3. 3行をもう一度実行する
+    4. `git-spice ls`に、両方のブランチが親とともに残っていることを確かめる
+    5. `git config --local --get spice.experiment.merge`が`true`、`git config --local --get spice.merge.method`が`squash`を返すことを確かめる
+  - 作業用リポジトリで、`origin`が届かないURLを指していても`repo init`がexit 0になる。ネットワークが要らないことが分かる。
+  - Testingセクションに、確かめていないことを書く: 実際のDev Containerのrebuildと、shellcheck（手元に入っておらず、このスクリプトを試すCIジョブも無い）。
+- REQ-011: スクリプトは`set -eu`を残し、`||`のfallbackを足さない。PR（Testingか注記の行）に、受け入れたリスクを書く: クローンにローカルの`main`ブランチが無いと（たとえば、別のブランチのsingle-branch clone）、postCreateは`repo init`で止まるようになり、Dev Container CLIのインストールが実行されない。
 
 ## Example Mapping
 
-**Rule R1: the 3 lines are inserted as one block, after the echo and before #94's comment (REQ-001, REQ-002, REQ-004).**
-- Example: the new branch's git-spice block reads exactly as in TS-1, and `git diff --stat` against #94's branch shows `1 file changed, 3 insertions(+)`.
-- Counter-example: `repo init` placed after `spice.submit.navigationComment`, or the merge settings appended after #94's line (Approach B). This fails.
-- Counter-example: a comment added above the 3 lines (Approach C). This fails.
+**ルールR1: 3行は、echoの後、#94のコメントの前に、1つのまとまりとして挿入する（REQ-001、REQ-002、REQ-004）。**
+- 例: 新しいブランチのgit-spiceブロックはTS-1のとおりで、#94のブランチに対する`git diff --stat -- .devcontainer/`は`1 file changed, 3 insertions(+)`を示す。
+- 反例: `repo init`を`spice.submit.navigationComment`の後に置く、またはmergeの設定を#94の行の後に足す（Approach B）。不合格。
+- 反例: 3行の上にコメントを足す（Approach C）。不合格。
 
-**Rule R2: re-running is safe (REQ-003).**
-- Example: in a scratch repo, after `repo init` and `branch create feat/a` then `feat/b`, running the 3 lines again exits 0, and `git-spice ls` still shows `feat/a` → `feat/b`. This was observed with git-spice 0.33.0 during brainstorming.
-- Example: with an unreachable `origin` URL, `repo init` still exits 0.
-- Counter-example: the line has `--reset`, so tracked branches would be dropped. This fails.
+**ルールR2: 再実行しても安全（REQ-003）。**
+- 例: 作業用リポジトリで、`repo init`、`branch create feat/a`、`feat/b`の後に3行をもう一度実行するとexit 0になり、`git-spice ls`には`feat/a` → `feat/b`が残る。ブレインストーミング中に、git-spice 0.33.0で確かめた。
+- 例: `origin`が届かないURLでも、`repo init`はexit 0。
+- 反例: 行に`--reset`があると、追跡中のブランチが失われる。不合格。
 
-**Rule R3: a clone without a local `main` stops postCreate (REQ-011).**
-- Example: `repo init` exits 1 with `not a branch: main`, `set -eu` stops the script, and the error is visible in the postCreate log. This is accepted and stated in the PR.
-- Example: outside a git repository, `repo init` exits 1. This matches how the existing `git config --local` line already behaves.
+**ルールR3: ローカルの`main`が無いクローンでは、postCreateが止まる（REQ-011）。**
+- 例: `repo init`は`not a branch: main`でexit 1になり、`set -eu`がスクリプトを止め、エラーはpostCreateのログに出る。これは受け入れ、PRに書く。
+- 例: gitリポジトリの外では、`repo init`はexit 1。今ある`git config --local`の行の動作と同じ。
 
-**Rule R4: no push unless #94 is unchanged (REQ-007).**
-- Example: a dry-run shows #94's branch would be pushed, and local and origin have the same patch-id (both currently at `eb88300`). Continue.
-- Counter-example: the patch-ids differ, or a dry-run shows a base change or reviewers being added. Stop, push nothing, report to mayor.
-- Counter-example: a restack conflict. Stop without resolving it, report to mayor.
+**ルールR4: #94が変わっていないときだけpushする（REQ-007）。**
+- 例: dry-runで#94のブランチがpushされると分かり、ローカルとoriginのpatch-idが同じ（この文書の作成時点ではどちらも`eb88300`）。続ける。
+- 反例: patch-idが違う、またはdry-runにbaseの変更かレビュアーの追加が出る。止まり、何もpushせず、mayorへ報告する。
+- 反例: restackのconflict。解消せずに止まり、mayorへ報告する。
 
-**Rule R5: one native stack (REQ-008).**
-- Example: after TS-4, GitHub shows #94 (base `main`) and the new PR (base #94's branch) in one native stack, and neither PR has a navigation comment.
-- Counter-example: running `downstack submit --update-only` before the new PR exists. No PR is created, so the order in TS-4 is required.
+**ルールR5: 1つのnative stack（REQ-008）。**
+- 例: TS-4の後、GitHubで#94（baseは`main`）と新しいPR（baseは#94のブランチ）が1つのnative stackとして表示され、どちらのPRにもnavigation commentが無い。
+- 反例: 新しいPRができる前に`downstack submit --update-only`を実行する。PRは作られないので、TS-4の順序が必要。
 
 ## Acceptance Criteria
 
-1. AC-1 (REQ-001, REQ-002, REQ-004): `git diff chore/disable-git-spice-navigation-comment...chore/init-git-spice-in-post-create` changes only `.devcontainer/postCreateCommand.sh`, with exactly the 3 lines added, in the given order, between `echo 'Setting up git-spice...'` and #94's comment line. `grep -n` shows the `repo init` line number is lower than every `git config --local spice.` line number.
-2. AC-2 (REQ-003): the scratch-repo re-init check in REQ-010 passes: both tracked branches remain, and the two config keys read `true` and `squash`.
-3. AC-3 (REQ-004, REQ-007): #94's branch on origin has the same patch-id as before the work (head content of `eb88300a7a03bf4d2c045b250c57a84dc045cbd2`), and #94's PR base is still `main`.
-4. AC-4 (REQ-005): `git-spice ls` shows `chore/init-git-spice-in-post-create` with parent `chore/disable-git-spice-navigation-comment`, and the branch has exactly one commit on top of that parent.
-5. AC-5 (REQ-006): there is one open, non-draft, unmerged PR from `chore/init-git-spice-in-post-create` into `chore/disable-git-spice-navigation-comment`. Its title equals the `chore:` commit subject. Its body is in English, has `Changes` and `Testing` sections, and contains no Japanese characters (checked by reading).
-6. AC-6 (REQ-008): `downstack submit --update-only --nav-comment=false --no-prompt` was run from the new branch, and #94 and the new PR appear as one GitHub native stack.
-7. AC-7 (REQ-009): no token is present in any file or git config, and neither PR has reviewers that this work added.
-8. AC-8 (REQ-010, REQ-011): the Testing section reports:
-   - the `bash -n` result;
-   - the diff/order check;
-   - the re-init and unreachable-remote checks;
-   - the not-verified items (Dev Container rebuild, shellcheck);
-   - the no-local-`main` risk (in Testing or a notes line).
-9. AC-9 (REQ-007): if any stop condition from REQ-007 or REQ-008 occurs, nothing more is pushed and mayor gets a report. A stop during the dry-runs (TS-3) ends the run with no PR. A stop at the downstack submit (TS-4 step 2) leaves the PR created in TS-4 step 1 open and unchanged. In both cases the run does not try a workaround.
+1. AC-1（REQ-001、REQ-002、REQ-004）: `git diff chore/disable-git-spice-navigation-comment...chore/init-git-spice-in-post-create`で変わるのは、`.devcontainer/postCreateCommand.sh`と、`docs/design/`の下の文書3つだけ。スクリプトには、`echo 'Setting up git-spice...'`と#94のコメント行の間に、ちょうど3行が示された順で足されている。`grep -n`では、`repo init`の行番号がすべての`git config --local spice.`の行番号より小さい。
+2. AC-2（REQ-003）: REQ-010の、作業用リポジトリでの再初期化の確認が通る。追跡中の両方のブランチが残り、2つのconfigのキーが`true`と`squash`を返す。
+3. AC-3（REQ-004、REQ-007）: origin上の#94のブランチのpatch-idが、作業の前（headが`eb88300a7a03bf4d2c045b250c57a84dc045cbd2`の内容）と同じで、#94のPRのbaseは`main`のまま。
+4. AC-4（REQ-005、REQ-006）: `git-spice ls`で、`chore/init-git-spice-in-post-create`の親が`chore/disable-git-spice-navigation-comment`になっている。親の上には、スクリプトの`chore:`コミットがちょうど1つと、文書の`docs:`コミットだけがある。
+5. AC-5（REQ-006）: `chore/init-git-spice-in-post-create`から`chore/disable-git-spice-navigation-comment`への、openで、draftでなく、マージしていないPRが1つある。タイトルは`chore:`コミットのsubjectと同じ。本文は英語で、`Changes`・`Testing`・`Related Documents`のセクションがあり、日本語の文字が無い（読んで確かめる）。
+6. AC-6（REQ-008）: 新しいブランチから`downstack submit --update-only --nav-comment=false --no-prompt`を実行し、#94と新しいPRが1つのGitHub native stackとして表示される。
+7. AC-7（REQ-009）: どのファイルにもgit configにもtokenが無く、どちらのPRにも、この作業が足したレビュアーがいない。
+8. AC-8（REQ-010、REQ-011）: Testingセクションに次が書いてある。
+   - `bash -n`の結果
+   - diffと順序の確認
+   - 再初期化と、届かないremoteの確認
+   - 確かめていないこと（Dev Containerのrebuild、shellcheck）
+   - ローカルの`main`が無いときのリスク（Testingか注記の行）
+9. AC-9（REQ-007）: REQ-007かREQ-008の止まる条件のどれかが起きたら、それ以上pushせず、mayorへ報告する。dry-run（TS-3）の間に止まったときは、PRを作らずに終わる。downstack submit（TS-4の手順2）で止まったときは、TS-4の手順1で作ったPRをopenのまま変えずに残す。どちらの場合も、回避策を試さない。
 
 ## Out Of Scope
 
-- Making the script tolerate a `repo init` failure (a `||` fallback, a branch-existence check). The human gave exact lines, and the script runs with `set -eu`.
-- Adding comments or any line other than the 3 lines.
-- Changing PR #94's content, title, body or base.
-- The dev-workflow-shared copy of this change (PR on top of #28). That is a separate bead in another rig.
-- CI changes, shellcheck setup, and tests for `.devcontainer/postCreateCommand.sh`.
-- The other stacks on `main` (`ci/remove-pr-language-check`, `docs/openpencil-feature-df-d38if-2`, `feat/openpencil-feature`).
-- Changing the repository's merge procedure. The `git-spice-workflow` skill still merges with `gh pr merge --squash`; these settings only configure git-spice's own merge command.
-- Merging either PR.
-- A mirror of this spec under `docs/superpowers/specs/` (see the header).
+- `repo init`の失敗を許すようにスクリプトを変えること（`||`のfallback、ブランチの有無の確認）。人間が行をそのまま指定しており、スクリプトは`set -eu`で動く。
+- スクリプトに、コメントや、この3行以外の行を足すこと。
+- PR #94の内容、タイトル、本文、baseを変えること。
+- dev-workflow-shared側の同じ変更（#28の上のPR）。別のrigの別のbead。
+- CIの変更、shellcheckの導入、`.devcontainer/postCreateCommand.sh`のテスト。
+- `main`の上のほかのスタック（`ci/remove-pr-language-check`、`docs/openpencil-feature-df-d38if-2`、`feat/openpencil-feature`）。
+- リポジトリのマージ手順を変えること。`git-spice-workflow` skillは引き続き`gh pr merge --squash`でマージする。この設定は、git-spice自身のmergeコマンドだけに効く。
+- どちらかのPRをマージすること。
+- この文書の写しを`docs/superpowers/specs/`に置くこと（冒頭を参照）。
 
 ## Open Questions
 
-None. The human's request fixes:
-- the exact lines;
-- the base PR;
-- the order;
-- the submit flags;
-- the review-only outcome.
+なし。人間の依頼が、次を決めている。
+- 足す行そのもの
+- baseのPR
+- 順序
+- submitのフラグ
+- レビューまでで止めること
 
-Mayor's notes in `df-gpk` fix the safety stops, the auth handling and the verification scope. The design approval (`df-ej7`) found no unresolved questions.
+`df-gpk`にあるmayorのメモが、安全のために止まる条件、認証の扱い、確認の範囲を決めている。設計の承認（`df-ej7`）で、未解決の質問は見つからなかった。
 
-Workflow note, not a requirement: setup lane `df-352` closed with `gc.outcome=fail` because the city `.gc/scripts` is read-only. This does not affect these requirements.
+workflowについての注記（要件ではない）: setup lane `df-352`は、cityの`.gc/scripts`が読み取り専用のため、`gc.outcome=fail`で閉じた。この要件には影響しない。
