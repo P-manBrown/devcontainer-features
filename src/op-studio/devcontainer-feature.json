@@ -1,0 +1,22 @@
+{
+  "id": "op-studio",
+  "version": "1.0.0",
+  "name": "OP Studio",
+  "documentationURL": "https://github.com/P-manBrown/devcontainer-features/tree/main/src/op-studio",
+  "licenseURL": "https://github.com/P-manBrown/devcontainer-features/blob/main/LICENSE",
+  "description": "Install the OP Studio (formerly OpenPencil, ZSeven-W/op-studio) 'op' CLI and the headless 'openpencil-desktop' binary from GitHub Releases. Requires glibc 2.39 or later. This is not openpencil.dev.",
+  "options": {
+    "version": {
+      "type": "string",
+      "proposals": ["latest", "0.11.1"],
+      "default": "latest",
+      "description": "Version to install: 'latest' or an exact release version (e.g. '0.11.1')."
+    }
+  },
+  "containerEnv": {
+    "OPENPENCIL_DESKTOP_BIN": "/usr/local/share/op-studio/openpencil-desktop"
+  },
+  "installsAfter": [
+    "ghcr.io/devcontainers/features/common-utils"
+  ]
+}
