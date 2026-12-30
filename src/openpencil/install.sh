@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -eu
 
-VERSION="${VERSION-0.8.5}"
+VERSION="${VERSION:-"latest"}"
+REPO_URL="https://github.com/ZSeven-W/op-studio"
 
 err() {
 	printf '\e[31m%s\e[m\n' "$*" >&2
@@ -10,9 +11,9 @@ err() {
 # Check
 ## Version
 VERSION="${VERSION#v}"
-version_re='^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$'
-if [[ "${VERSION}" == "latest" ]] || [[ ! "${VERSION}" =~ ${version_re} ]]; then
-	err "ERROR: Invalid version '${VERSION}'. 'latest' is not supported: ZSeven-W/openpencil publishes only prereleases. Set an exact version such as '0.8.5'."
+version_re='^[0-9]+\.[0-9]+\.[0-9]+([-.+][0-9A-Za-z.+-]+)?$'
+if [[ "${VERSION}" != "latest" ]] && [[ ! "${VERSION}" =~ ${version_re} ]]; then
+	err "ERROR: Invalid version '${VERSION}'. Set 'latest' or an exact version such as '0.11.1'."
 	exit 1
 fi
 ## User
@@ -87,10 +88,22 @@ if command -v apt-get > /dev/null 2>&1; then
 	rm -rf /var/lib/apt/lists/*
 fi
 
+# Resolve version
+if [[ "${VERSION}" == "latest" ]]; then
+	# Follow the releases/latest redirect: unlike api.github.com, it is not
+	# subject to the unauthenticated API rate limit (HTTP 403 on shared runners).
+	if ! latest_url="$(curl -fsSL -o /dev/null -w '%{url_effective}' "${REPO_URL}/releases/latest")" \
+		|| [[ "${latest_url}" != */releases/tag/v?* ]]; then
+		err "ERROR: Failed to resolve the latest OpenPencil version."
+		exit 1
+	fi
+	VERSION="${latest_url##*/releases/tag/v}"
+fi
+
 # Download and verify
 cli_asset="op-cli-linux-${arch}.tar.gz"
 desktop_asset="openpencil-desktop-linux-${arch}.tar.gz"
-download_url="https://github.com/ZSeven-W/openpencil/releases/download/v${VERSION}"
+download_url="${REPO_URL}/releases/download/v${VERSION}"
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "${tmp_dir}"' EXIT
 

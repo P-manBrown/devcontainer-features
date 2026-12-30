@@ -10,7 +10,7 @@ work_dir="$(mktemp -d)"
 trap 'op stop > /dev/null 2>&1 || true; rm -rf "${work_dir}"' EXIT
 
 op_version() {
-	op --version | grep -qF '0.8.5'
+	op --version | grep -qE '"version"[[:space:]]*:[[:space:]]*"[0-9]+\.[0-9]+\.[0-9]+'
 }
 desktop_bin_env() {
 	[[ "${OPENPENCIL_DESKTOP_BIN:-}" == "${install_dir}/openpencil-desktop" ]] \

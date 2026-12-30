@@ -1,6 +1,6 @@
 ## Which OpenPencil
 
-This Feature installs [ZSeven-W/openpencil](https://github.com/ZSeven-W/openpencil): the `op` CLI and the windowless `openpencil-desktop` binary from its GitHub Releases. It is not openpencil.dev (Danila Poyarkov) or the Homebrew core `openpencil` cask, which are different projects with the same name.
+This Feature installs OpenPencil by ZSeven-W, which upstream renamed to OP Studio in v0.10.0 ([ZSeven-W/op-studio](https://github.com/ZSeven-W/op-studio), formerly `ZSeven-W/openpencil`): the `op` CLI and the windowless `openpencil-desktop` binary from its GitHub Releases. It is not openpencil.dev (Danila Poyarkov) or the Homebrew core `openpencil` cask, which are different projects with the same name.
 
 ## Requirements
 
@@ -11,7 +11,7 @@ Debian 12-based images (for example `node:22-bookworm`, glibc 2.36) fail at buil
 
 ## Version
 
-The `version` option is pinned to `0.8.5` because upstream publishes only prereleases. `latest` is not accepted; set an exact version. Each downloaded archive is checked against the Release's `SHA256SUMS.txt` before it is unpacked.
+The `version` option defaults to `latest`, the newest stable release at build time. Set an exact version (for example `0.11.1`) for reproducible builds; prereleases such as `0.8.5` can only be selected this way. Each downloaded archive is checked against the Release's `SHA256SUMS.txt` before it is unpacked.
 
 ## Headless use
 
