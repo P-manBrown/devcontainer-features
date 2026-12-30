@@ -54,11 +54,11 @@ if [[ "${VERSION}" == "latest" ]]; then
 	# Follow the releases/latest redirect: unlike api.github.com, it is not
 	# subject to the unauthenticated API rate limit (HTTP 403 on shared runners).
 	if ! latest_url="$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/rtk-ai/rtk/releases/latest")" \
-		|| [[ "${latest_url}" != */releases/tag/v* ]] \
-		|| ! VERSION="${latest_url##*/releases/tag/v}" || [[ -z "${VERSION}" ]]; then
+		|| [[ "${latest_url}" != */releases/tag/v?* ]]; then
 		err "ERROR: Failed to resolve the latest rtk version."
 		exit 1
 	fi
+	VERSION="${latest_url##*/releases/tag/v}"
 else
 	VERSION="${VERSION#v}"
 fi
