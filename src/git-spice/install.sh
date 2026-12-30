@@ -47,15 +47,14 @@ esac
 
 # Resolve version
 if [[ "${VERSION}" == "latest" ]]; then
-	release_json="$(curl -fsSL "https://api.github.com/repos/abhinav/git-spice/releases/latest")"
-	if ! VERSION="$(
-		printf '%s' "${release_json}" \
-			| grep -m 1 -oE '"tag_name"[[:space:]]*:[[:space:]]*"v[^"]+"' \
-			| sed -E 's/.*"v([^"]+)"/\1/'
-	)" || [[ -z "${VERSION}" ]]; then
+	# Follow the releases/latest redirect: unlike api.github.com, it is not
+	# subject to the unauthenticated API rate limit (HTTP 403 on shared runners).
+	if ! latest_url="$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/abhinav/git-spice/releases/latest")" \
+		|| [[ "${latest_url}" != */releases/tag/v?* ]]; then
 		err "ERROR: Failed to resolve the latest git-spice version."
 		exit 1
 	fi
+	VERSION="${latest_url##*/releases/tag/v}"
 else
 	VERSION="${VERSION#v}"
 fi
