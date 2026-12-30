@@ -1,6 +1,6 @@
-## Which OpenPencil
+## Which OP Studio
 
-This Feature installs OpenPencil by ZSeven-W, which upstream renamed to OP Studio in v0.10.0 ([ZSeven-W/op-studio](https://github.com/ZSeven-W/op-studio), formerly `ZSeven-W/openpencil`): the `op` CLI and the windowless `openpencil-desktop` binary from its GitHub Releases. It is not openpencil.dev (Danila Poyarkov) or the Homebrew core `openpencil` cask, which are different projects with the same name.
+This Feature installs OP Studio by ZSeven-W ([ZSeven-W/op-studio](https://github.com/ZSeven-W/op-studio)), which was named OpenPencil (`ZSeven-W/openpencil`) before v0.10.0: the `op` CLI and the windowless `openpencil-desktop` binary from its GitHub Releases. It is not openpencil.dev (Danila Poyarkov) or the Homebrew core `openpencil` cask, which are different projects that share the former name. The desktop binary and `OPENPENCIL_DESKTOP_BIN` still use the former name upstream.
 
 ## Requirements
 
@@ -23,7 +23,7 @@ op <tool> key=value
 op stop
 ```
 
-`OPENPENCIL_DESKTOP_BIN` is preset to `/usr/local/share/openpencil/openpencil-desktop`, so `op start --headless` finds the desktop binary without extra setup.
+`OPENPENCIL_DESKTOP_BIN` is preset to `/usr/local/share/op-studio/openpencil-desktop`, so `op start --headless` finds the desktop binary without extra setup.
 
 ## Conflicts
 
@@ -31,4 +31,4 @@ The 1Password CLI is also named `op`. The install fails if another `op` is prese
 
 ## Licenses
 
-The font notices shipped with `openpencil-desktop` are kept in `/usr/local/share/openpencil/font-notices/`.
+The font notices shipped with `openpencil-desktop` are kept in `/usr/local/share/op-studio/font-notices/`.

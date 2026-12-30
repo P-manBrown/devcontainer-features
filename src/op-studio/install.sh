@@ -58,16 +58,16 @@ if [[ "${glibc_found}" == "glibc "* ]]; then
 fi
 if [[ -z "${glibc_version}" ]] \
 	|| [[ "$(printf '%s\n' "${glibc_required}" "${glibc_version}" | sort -V | head -n 1)" != "${glibc_required}" ]]; then
-	err "OpenPencil ${VERSION} requires glibc ${glibc_required} or later (found: ${glibc_found:-unknown}). Use a base image such as Ubuntu 24.04 or Debian 13."
+	err "OP Studio ${VERSION} requires glibc ${glibc_required} or later (found: ${glibc_found:-unknown}). Use a base image such as Ubuntu 24.04 or Debian 13."
 	exit 1
 fi
 
 # Check for another op
-install_dir="/usr/local/share/openpencil"
+install_dir="/usr/local/share/op-studio"
 op_link="/usr/local/bin/op"
 if [[ -e "${op_link}" || -L "${op_link}" ]]; then
 	if [[ ! -L "${op_link}" || "$(readlink "${op_link}")" != "${install_dir}/op" ]]; then
-		err "ERROR: Another 'op' (for example the 1Password CLI) is installed at ${op_link}. It was not changed. Remove it before installing OpenPencil."
+		err "ERROR: Another 'op' (for example the 1Password CLI) is installed at ${op_link}. It was not changed. Remove it before installing OP Studio."
 		exit 1
 	fi
 fi
@@ -75,7 +75,7 @@ fi
 # would be silently shadowed by, or would shadow, the link in /usr/local/bin.
 while IFS= read -r other_op; do
 	if [[ "$(readlink -f "${other_op}")" != "${install_dir}/op" ]]; then
-		err "ERROR: Another 'op' (for example the 1Password CLI) is installed at ${other_op}. It was not changed. Remove it before installing OpenPencil."
+		err "ERROR: Another 'op' (for example the 1Password CLI) is installed at ${other_op}. It was not changed. Remove it before installing OP Studio."
 		exit 1
 	fi
 done < <(type -aP op || true)
@@ -94,7 +94,7 @@ if [[ "${VERSION}" == "latest" ]]; then
 	# subject to the unauthenticated API rate limit (HTTP 403 on shared runners).
 	if ! latest_url="$(curl -fsSL -o /dev/null -w '%{url_effective}' "${REPO_URL}/releases/latest")" \
 		|| [[ "${latest_url}" != */releases/tag/v?* ]]; then
-		err "ERROR: Failed to resolve the latest OpenPencil version."
+		err "ERROR: Failed to resolve the latest OP Studio version."
 		exit 1
 	fi
 	VERSION="${latest_url##*/releases/tag/v}"

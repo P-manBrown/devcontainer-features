@@ -4,7 +4,7 @@ set -e
 # Optional: Import test library
 source dev-container-features-test-lib
 
-install_dir="/usr/local/share/openpencil"
+install_dir="/usr/local/share/op-studio"
 port=7391
 work_dir="$(mktemp -d)"
 trap 'op stop > /dev/null 2>&1 || true; rm -rf "${work_dir}"' EXIT
