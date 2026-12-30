@@ -18,6 +18,8 @@ Spec: docs/design/specs/openpencil-feature.md
 
 作業を再開するときの現在地（2026-12-30）: Task 1〜3の実装は終わり、このplanとspecのPR #90の上に積んだPR #91にある。残りは、人間によるレビューとマージだけ。Task 1〜3をやり直さない。下のチェックボックスは、実装の進み具合を反映していない。
 
+PR #91のレビューで、既定の版を固定の`0.8.5`から`latest`に変え、ダウンロード元を改名後の`ZSeven-W/op-studio`にし、検査の抜けを直した（Decision Logの2026-12-30）。このplanのGoal、Task 1〜3の手順とコードブロック、`0.8.5`や`latest`の拒否についての記述は、変更前の記録である。今の要件はspecの「Behavior Requirements」、今のコードは`src/openpencil/`と`test/openpencil/`を見る。
+
 #91を`main`にマージすると、`release.yaml`が自動で動き、FeatureがGHCRに公開される（Decision Logの2026-12-30）。
 
 新しいファイル5つ、ブランチ1つ、PR1つ（`feat(openpencil)`）。既存のファイルは変えない。
@@ -717,3 +719,7 @@ CI（publishのライフサイクルがPRを開いた後。REQ-012とAC-5/AC-8�
 - 2026-11-21: plan-review で計画を承認。正式な plan/spec を保存する方針を採用。保存しない旨の旧記述はこの決定で変更。出典: /workspaces/devcontainer-features/.gc-artifacts/openpencil-feature/requirements.md, /workspaces/devcontainer-features/.gc-artifacts/openpencil-feature/brainstorming/design.md, /workspaces/devcontainer-features/.gc-artifacts/openpencil-feature/implementation-plan.md。
 - 2026-12-30: planとspecを日本語に翻訳した。plans-maintenanceルールが、planを日本語で書くと定めているため。コードブロック、コマンド、引用したメッセージ、定型の見出しは原文のまま残した。
 - 2026-12-30: 作成後に変わった前提を、注記で補った（PR #90のレビューでユーザーが承認）。`release.yaml`が`src/**`の`main`へのpushでも動くようになり（#103）、#91のマージがそのまま公開につながるため。あわせて、セクション名をplans-maintenanceルールに合わせた（`Context/Purpose`を`Summary`に、`Validation and Acceptance`を`Verification`に変更）。
+- 2026-12-30: 既定の版を`0.8.5`の固定から`latest`に変えた（PR #91のレビューでユーザーが決定）。固定の理由は、upstreamがprereleaseしか公開せず`releases/latest`で解決できないことだったが、v0.10.0（2026-12-20）から安定版が公開され、理由が無くなったため。ほかのFeatureの既定値とも揃う。固定のままv0.11.1に上げる案は、手作業の更新が続くので採らなかった。
+- 2026-12-30: ダウンロード元を`ZSeven-W/op-studio`にした。upstreamがv0.10.0でOP Studioに改名し、旧URLは転送で動いているだけのため。Featureのid `openpencil`は変えていない。バイナリ名と環境変数に`openpencil`が残っているため。
+- 2026-12-30: PR #91のレビューで見つかった検査の抜けを直した（ユーザーが承認）。PATH上の別の`op`も拒否する。`ldd`自体の失敗、`font-notices/`が無いアーカイブ、版の部分一致をエラーにする。版の形式は、2つ目以降のハイフンとビルドメタデータ（`+`）も受け付ける。テストは`op stop`の後に状態も確かめる。
+- 2026-12-30: シナリオの版の確認は、特定の版ではなく形式だけを見るようにした。既定値が`latest`で版が変わるため。要求した版との一致は`install.sh`の自己確認が見る。

@@ -10,6 +10,8 @@
 - 上の2つは作成時の作業用ファイルで、リポジトリには無い。設計の内容は、下の「Adopted design」にある。
 - specの保存: 作成時は写しを置かない方針だったが、計画の承認後に、このファイルとしてリポジトリに保存した（planのDecision Logの2026-11-21）。
 - 作成後に変わった前提: 作成時の`release.yaml`は`workflow_dispatch`だけで動いた。#103の後は、`src/**`（`src/**/README.md`を除く）の変更が`main`にpushされたときにも自動で動く。そのため、実装のPR（#91）を`main`にマージすると、FeatureがGHCRに公開される。
+- 作成後に変わった前提（2026-12-30に確認）: upstreamはv0.10.0から安定版を公開し、`GET /releases/latest`の転送先が得られるようになった。同じv0.10.0で、OpenPencilはOP Studioに改名され、リポジトリは`ZSeven-W/op-studio`に移った（旧URLは転送される）。`op`コマンド、`OPENPENCIL_DESKTOP_BIN`、Linux用のアセットの名前、glibc 2.39の要件は、v0.11.1でも変わらない。
+- 要件の変更（2026-12-30、PR #91のレビューでユーザーが承認）: 既定の版を`latest`に変え、レビューで見つかった検査の抜けを直した。下の「Behavior Requirements」から「Acceptance Criteria」までは、変更後の要件である。「Problem Statement」の事実と「Adopted design」は、作成時の記録として残す。
 - 作成: 2026-11-20、write-requirements-spec lane df-x2kl2、iteration 1、attempt 1。
 
 ### Problem Statement
@@ -35,12 +37,12 @@
 | 問い | 答え |
 |----------|--------|
 | Who | ヘッドレスのOpenPencilを必要とするdev containerの開発者とAIエージェント。最初はtascon-frontend。このリポジトリのメンテナーがレビューしてマージする。 |
-| What | 新しいFeature `openpencil`（`src/openpencil/`）と、そのテストシナリオ（`test/openpencil/`）。ZSeven-W/openpencil v0.8.5のReleaseから`op`と`openpencil-desktop`をインストールする。 |
+| What | 新しいFeature `openpencil`（`src/openpencil/`）と、そのテストシナリオ（`test/openpencil/`）。ZSeven-W/op-studio（旧`ZSeven-W/openpencil`）のReleaseから`op`と`openpencil-desktop`をインストールする。 |
 | When | dev containerのイメージのビルド時。シナリオテストはPRのCIで動く。 |
-| Where | コンテナ内のパス`/usr/local/share/openpencil/`と`/usr/local/bin/op`。ダウンロード元は`https://github.com/ZSeven-W/openpencil/releases/download/v<version>/`だけ。 |
-| Why | 依頼が、SHA256の確認と版の固定を備えたFeatureを求めている。これにより、コンテナ内で手作業なしに`op start --headless`が動く。 |
+| Where | コンテナ内のパス`/usr/local/share/openpencil/`と`/usr/local/bin/op`。ダウンロード元は`https://github.com/ZSeven-W/op-studio/releases/download/v<version>/`だけ。 |
+| Why | 依頼が、SHA256の確認を備えたFeatureを求めている。版の固定も求めていたが、その理由（安定版が無いこと）が無くなったため、既定値は`latest`にした。これにより、コンテナ内で手作業なしに`op start --headless`が動く。 |
 | Which | ZSeven-W/openpencilだけ。Linuxのx86_64とaarch64だけ。glibc 2.39以降のベース（例: Ubuntu 24.04、Debian 13）だけ。 |
-| How | 設計のApproach A: 既定値が`0.8.5`の`version`オプションを持ち、各アーカイブを同じReleaseの`SHA256SUMS.txt`と`sha256sum -c`で照合する。インストールの形は`git-spice`、`rtk`、`codebase-memory-mcp`に合わせる。 |
+| How | 設計のApproach Aを基に、既定値を`latest`に変えた`version`オプションを持ち、各アーカイブを同じReleaseの`SHA256SUMS.txt`と`sha256sum -c`で照合する。インストールの形は`git-spice`、`rtk`、`codebase-memory-mcp`に合わせる。 |
 
 ### User Stories
 
@@ -48,7 +50,7 @@
 - US-2: 古いベース（例: Debian 12、glibc 2.36）を使う開発者として、後からシンボル不足のエラーで失敗するのではなく、今のglibcの版と必要な版を示すメッセージとともに、ビルドが早い段階で失敗する。
 - US-3: セキュリティを重視するメンテナーとして、インストールされたバイナリがすべてZSeven-W/openpencilのReleaseから来たもので、展開前にそのReleaseのSHA256の一覧と一致したことが分かる。
 - US-4: すでに1Password CLIの`op`を持つ利用者として、Featureがそれを黙って置き換えることはない。
-- US-5: メンテナーとして、upstreamの新しいリリースに移るときは、オプションの既定値を変えてFeatureのバージョンを上げるだけで済む。
+- US-5: 開発者として、既定では最新の安定版が入り、再現性が必要なときは`version`に正確な版を指定して固定できる。
 
 ### Technical Stories
 
@@ -73,15 +75,16 @@
 - `installsAfter`: `["ghcr.io/devcontainers/features/common-utils"]`。
 - `entrypoint`、`mounts`、`postCreateCommand`、`postStartCommand`、その他のライフサイクルコマンドは置かない。
 
-#### REQ-002 固定した版のオプション
+#### REQ-002 版のオプション
 
-- `options.version`: `type: "string"`、`default: "0.8.5"`、`proposals: ["0.8.5"]`、descriptionは`Exact ZSeven-W/openpencil release version (e.g. '0.8.5'). 'latest' is not supported: upstream publishes only prereleases.`
-- `install.sh`は`VERSION`（未設定なら既定値`0.8.5`）を読み、先頭の`v`を1つ取り除く。
-- 結果が`latest`か空である場合、または拡張正規表現`^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$`に一致しない場合、スクリプトはダウンロードの前に0以外で終了する。メッセージには、upstreamがprereleaseしか出しておらず、`0.8.5`のような正確な版が必要なことを書く。
+- `options.version`: `type: "string"`、`default: "latest"`、`proposals: ["latest", "0.11.1"]`、descriptionは`Version to install: 'latest' or an exact release version (e.g. '0.11.1').`
+- `install.sh`は`VERSION`（未設定または空なら`latest`）を読み、先頭の`v`を1つ取り除く。
+- 結果が`latest`でなく、拡張正規表現`^[0-9]+\.[0-9]+\.[0-9]+([-.+][0-9A-Za-z.+-]+)?$`にも一致しない場合、スクリプトはダウンロードの前に0以外で終了する。メッセージには、`latest`か`0.11.1`のような正確な版を指定することを書く。
+- `latest`は、`https://github.com/ZSeven-W/op-studio/releases/latest`の転送先のタグから解決する（`git-spice`、`rtk`と同じ方法。GitHub APIは使わない）。解決は、`ca-certificates`が入るREQ-007の後に行う。転送先が`*/releases/tag/v?*`の形でなければ、エラーで0以外で終了する。
 
 #### REQ-003 ダウンロード元
 
-- ダウンロードのベースURLは`https://github.com/ZSeven-W/openpencil/releases/download/v${VERSION}/`だけ。
+- ダウンロードのベースURLは`https://github.com/ZSeven-W/op-studio/releases/download/v${VERSION}/`だけ。改名後のURLを使い、旧URLの転送に頼らない。
 - スクリプトは、そこからちょうど3つのファイル`op-cli-linux-${arch}.tar.gz`、`openpencil-desktop-linux-${arch}.tar.gz`、`SHA256SUMS.txt`を`curl -fsSL`でダウンロードする（404などのHTTPエラーでビルドが失敗するように）。
 - ファイルは`tmp_dir="$(mktemp -d)"`に置き、`trap 'rm -rf "${tmp_dir}"' EXIT`で削除する。
 - openpencil.dev、Homebrewの`openpencil` cask、upstreamの`install-op.sh`、GitHub APIにはリクエストを送らない。
@@ -112,7 +115,7 @@
 
 #### REQ-008 インストール後の配置と環境変数
 
-- スクリプトは両方のアーカイブを`${tmp_dir}/extract`に展開する。アーカイブが置くはずの場所に`op`か`openpencil-desktop`が無ければ、足りないファイルの名前を挙げて0以外で終了する。
+- スクリプトは両方のアーカイブを`${tmp_dir}/extract`に展開する。アーカイブが置くはずの場所に`op`、`openpencil-desktop`、`font-notices/`のどれかが無ければ、既存のインストールを削除する前に、足りないものの名前を挙げて0以外で終了する。
 - `/usr/local/share/openpencil/`があれば削除してから作り直す。別の版で再ビルドしたときに古いファイルが残らないようにするため。
 - `op`と`openpencil-desktop`を`install -m 0755`でそこにインストールし、アーカイブの`font-notices/`ディレクトリをそのままそこにコピーし、`ln -sfn /usr/local/share/openpencil/op /usr/local/bin/op`を実行する。
 - 結果の配置:
@@ -128,22 +131,23 @@ OPENPENCIL_DESKTOP_BIN=/usr/local/share/openpencil/openpencil-desktop   (contain
 #### REQ-009 既存の`op`のガード
 
 - ダウンロードの前に、`/usr/local/bin/op`が（ファイルまたはシンボリックリンクとして）存在し、かつ`/usr/local/share/openpencil/op`を指すシンボリックリンクでなければ、スクリプトは0以外で終了する。メッセージには、別の`op`（例: 1Password CLI）が`/usr/local/bin/op`にインストールされていることと、それを変更していないことを書く。
+- PATH上のほかの場所に`op`がある場合も（1Password CLIのaptパッケージは`/usr/bin/op`に入れる）、実体が`/usr/local/share/openpencil/op`でなければ、その場所を挙げて同じように終了する。
 - すでに`/usr/local/share/openpencil/op`を指すシンボリックリンク（再ビルドの場合）は許し、置き換える。
 
 #### REQ-010 ビルド時の自己確認
 
-- `ldd /usr/local/share/openpencil/openpencil-desktop`と`ldd /usr/local/share/openpencil/op`は、`not found`を含む行を出力してはならない。出力した場合、スクリプトはその行を表示して0以外で終了する。
-- スクリプトは`/usr/local/bin/op --version`を実行して`Installed: <output>`を出力し、その出力に`${VERSION}`が含まれなければ、版の不一致のエラーで0以外で終了する。
+- `ldd /usr/local/share/openpencil/openpencil-desktop`と`ldd /usr/local/share/openpencil/op`は、0で終了し、`not found`を含む行を出力してはならない。`ldd`が失敗した場合や`not found`の行がある場合、スクリプトは`ldd`の出力を表示して0以外で終了する。
+- スクリプトは`/usr/local/bin/op --version`を実行して`Installed: <output>`を出力し、その出力に、二重引用符で囲んだ`"${VERSION}"`が含まれなければ（`0.8.5`の指定で`0.8.50`を受け入れないため）、版の不一致のエラーで0以外で終了する。
 - 成功したときにスクリプトが最後に出力する行は`Done!`。
 
 #### REQ-011 NOTESと生成されるREADME
 
 `src/openpencil/NOTES.md`は、次の短いセクションを持つ。
-- **Which OpenPencil**: ZSeven-W/openpencilとそのURL。openpencil.dev（Danila Poyarkov）でも、Homebrew coreの`openpencil` caskでもない。
+- **Which OpenPencil**: v0.10.0でOP Studioに改名されたこと、ZSeven-W/op-studio（旧ZSeven-W/openpencil）とそのURL。openpencil.dev（Danila Poyarkov）でも、Homebrew coreの`openpencil` caskでもない。
 - **Requirements**: glibc 2.39以降（例: Ubuntu 24.04、Debian 13）、x86_64またはaarch64。Debian 12ベースのイメージ（例: `node:22-bookworm`）は、ビルド時に分かりやすいメッセージを出して失敗する。
-- **Version**: upstreamがprereleaseしか公開しないため、0.8.5に固定する。`latest`は拒否する。各アーカイブはReleaseの`SHA256SUMS.txt`と照合する。
+- **Version**: 既定値は`latest`（ビルド時の最新の安定版）。再現性が必要な場合やprereleaseを使う場合は、正確な版を指定する。各アーカイブはReleaseの`SHA256SUMS.txt`と照合する。
 - **Headless use**: `op start --headless --file design.op`、続けて`op status`、`op tools`、`op <tool> key=value`、`op stop`。`OPENPENCIL_DESKTOP_BIN`は設定済み。
-- **Conflicts**: 別の`/usr/local/bin/op`（例: 1Password CLI）があると、インストールは失敗する。
+- **Conflicts**: `/usr/local/bin/op`またはPATH上のほかの場所に別の`op`（例: 1Password CLI）があると、インストールは失敗する。このFeatureより後に入る`op`は検出しない。
 - **Licenses**: `openpencil-desktop`に同梱されたフォントの表記は、`/usr/local/share/openpencil/font-notices/`に残す。
 
 `src/openpencil/README.md`はコミットしない。`release.yaml`が生成する。
@@ -163,7 +167,7 @@ OPENPENCIL_DESKTOP_BIN=/usr/local/share/openpencil/openpencil-desktop   (contain
 ```
 
 `test/openpencil/openpencil-test.sh`（`#!/bin/bash`、`set -e`、`source dev-container-features-test-lib`、`check`の呼び出し、`reportResults`）は、次をそれぞれ1回の`check`の呼び出しで確認する。
-1. `op --version`の出力に`0.8.5`が含まれる。
+1. `op --version`の出力に、`"version":"<数字>.<数字>.<数字>`の形の版が含まれる（既定値が`latest`なので、特定の版とは比べない。要求した版との一致はREQ-010が確かめる）。
 2. `OPENPENCIL_DESKTOP_BIN`が`/usr/local/share/openpencil/openpencil-desktop`と等しく、そのファイルが実行可能である。
 3. どちらのバイナリでも、`ldd`が`not found`の行を出力しない。
 4. `/usr/local/share/openpencil/font-notices/NOTICE.txt`が存在する。
@@ -171,7 +175,7 @@ OPENPENCIL_DESKTOP_BIN=/usr/local/share/openpencil/openpencil-desktop   (contain
    - a. `op --port 7391 start --headless --file "$dir/t.op"`が0で終了する。
    - b. `op --port 7391 status`の出力に`"running":true`が含まれる。`op status`はサーバーが動いていなくても0で終了するので、終了コードだけでは足りない。
    - c. `op --port 7391 tools`が0で終了し、出力に`"name"`が含まれる。
-   - d. `op stop`が0で終了する。
+   - d. `op stop`が0で終了し、その後の`op --port 7391 status`の出力に`"running":false`が含まれる。`op stop`はサーバーが見つからなくても0で終了するので、終了コードだけでは足りない。
    スクリプトは、終了時に`op stop`を（結果を無視して）実行する`trap`を設定する。確認が失敗しても、サーバーが動いたまま残らないようにするため。
 
 glibcが古すぎる場合の経路にはシナリオが無い。テストライブラリに、失敗を期待するシナリオの仕組みが無いためである。手作業で確認する（REQ-013）。
@@ -188,7 +192,7 @@ glibcが古すぎる場合の経路にはシナリオが無い。テストライ
 | ID | 要件 | Status |
 |----|-------------|--------|
 | REQ-001 | Featureのメタデータ | covered |
-| REQ-002 | 固定した版のオプション | covered |
+| REQ-002 | 版のオプション | covered |
 | REQ-003 | ダウンロード元 | covered |
 | REQ-004 | 展開前のSHA256の検証 | covered |
 | REQ-005 | 前提条件 | covered |
@@ -205,9 +209,9 @@ glibcが古すぎる場合の経路にはシナリオが無い。テストライ
 
 | 規則 | 例 | 期待する結果 |
 |------|---------|-----------------|
-| REQ-002 既定の版 | オプションを設定しない | 0.8.5をインストールする。`op --version`は`{"version":"0.8.5"}`を出力する |
+| REQ-002 既定の版 | オプションを設定しない、または空 | 最新の安定版をインストールする（2026-12-30の時点では0.11.1） |
 | REQ-002 先頭の`v` | `version: "v0.8.5"` | `0.8.5`として扱う |
-| REQ-002 `latest`の拒否 | `version: "latest"` | ダウンロードの前にビルドが失敗する。メッセージは正確な版を求める |
+| REQ-002 `latest`の解決の失敗 | `releases/latest`がタグへ転送されない | `Failed to resolve the latest OpenPencil version`を出してビルドが失敗する |
 | REQ-002 形式の誤り | `version: "0.8"` | ダウンロードの前にビルドが失敗する |
 | REQ-003 存在しないタグ | `version: "9.9.9"` | `curl -f`が404を受け取り、ビルドが失敗する |
 | REQ-004 チェックサムの不一致 | アーカイブのバイト列が`SHA256SUMS.txt`と異なる | `sha256sum -c`が失敗する。何も展開されず、ビルドが失敗する |
@@ -218,6 +222,7 @@ glibcが古すぎる場合の経路にはシナリオが無い。テストライ
 | REQ-006 glibc以外 | Alpine（musl。`getconf GNU_LIBC_VERSION`が失敗する） | `found: unknown`を出してビルドが失敗する |
 | REQ-006 OK | `base:ubuntu`（Ubuntu 24.04、glibc 2.39） | ガードを通過する |
 | REQ-009 1Passwordの`op`がある | `/usr/local/bin/op`が通常のファイル | ビルドが失敗する。ファイルは変わらない |
+| REQ-009 aptの1Password CLIがある | `/usr/bin/op`が通常のファイル | `/usr/bin/op`を挙げてビルドが失敗する。ファイルは変わらない |
 | REQ-009 再ビルド | `/usr/local/bin/op` -> `/usr/local/share/openpencil/op` | 許す。リンクを作り直す |
 | REQ-008 版の変更 | 別の有効な版で再ビルドする | `/usr/local/share/openpencil/`を丸ごと置き換える |
 | REQ-010 ライブラリの不足 | aptもlibfontconfigも無いベース | `ldd`が`not found`を示す。それを列挙してビルドが失敗する |
@@ -227,13 +232,13 @@ glibcが古すぎる場合の経路にはシナリオが無い。テストライ
 
 | AC | 基準 | 証拠 | 要件 |
 |----|-----------|----------|--------------|
-| AC-1 | `src/openpencil/`に、`devcontainer-feature.json`（id `openpencil`、version `1.0.0`、`version`の既定値`0.8.5`、`containerEnv.OPENPENCIL_DESKTOP_BIN`）、実行可能な`install.sh`、`NOTES.md`があり、`README.md`が無い。 | PRのdiff、`jq .`、`git ls-files -s`のmode 100755 | REQ-001, REQ-002, REQ-011 |
-| AC-2 | `install.sh`は`github.com/ZSeven-W/openpencil/releases/download/v<version>/`からだけダウンロードし、どちらのアーカイブも展開する前に、両方をそのReleaseの`SHA256SUMS.txt`と`sha256sum -c`で照合する。 | `install.sh`のコードレビュー、4つのアセットの手作業での`sha256sum -c` | REQ-003, REQ-004 |
-| AC-3 | `version`が`latest`、空、または形式の誤りなら、REQ-002のメッセージを出してビルドが失敗する。既定値では0.8.5をインストールする。 | コードレビュー、CIのシナリオ（`op --version`） | REQ-002 |
+| AC-1 | `src/openpencil/`に、`devcontainer-feature.json`（id `openpencil`、version `1.0.0`、`version`の既定値`latest`、`containerEnv.OPENPENCIL_DESKTOP_BIN`）、実行可能な`install.sh`、`NOTES.md`があり、`README.md`が無い。 | PRのdiff、`jq .`、`git ls-files -s`のmode 100755 | REQ-001, REQ-002, REQ-011 |
+| AC-2 | `install.sh`は`github.com/ZSeven-W/op-studio/releases/download/v<version>/`からだけダウンロードし、どちらのアーカイブも展開する前に、両方をそのReleaseの`SHA256SUMS.txt`と`sha256sum -c`で照合する。 | `install.sh`のコードレビュー、4つのアセットの手作業での`sha256sum -c` | REQ-003, REQ-004 |
+| AC-3 | `version`の形式が誤っていれば、REQ-002のメッセージを出してビルドが失敗する。既定値では最新の安定版をインストールする。 | コードレビュー、CIのシナリオ（`op --version`） | REQ-002 |
 | AC-4 | glibcが2.39未満なら、ダウンロードの前にREQ-006のメッセージを出してビルドが失敗する。 | このdev containerでの手作業の実行の、記録した出力 | REQ-005, REQ-006 |
 | AC-5 | `mcr.microsoft.com/devcontainers/base:ubuntu`で、`openpencil-test`のシナリオがCIで通る。`op status`が`"running":true`を返すヘッドレスの往復を含む。 | CIの`test-scenarios`（openpencil）の結果 | REQ-007, REQ-008, REQ-010, REQ-012 |
-| AC-6 | OpenPencilのものではない既存の`/usr/local/bin/op`を上書きすることはない。 | REQ-009のガードのコードレビュー（ダウンロードの前に動く） | REQ-009 |
-| AC-7 | `NOTES.md`が、ZSeven-Wの名前を挙げ、openpencil.devとHomebrew coreのcaskについて注意し、glibc 2.39の要件と固定した版を書いている。 | PRのdiff | REQ-011 |
+| AC-6 | OpenPencilのものではない既存の`op`を、上書きすることも、黙って隠すこともない。 | REQ-009のガードのコードレビュー（ダウンロードの前に動く） | REQ-009 |
+| AC-7 | `NOTES.md`が、ZSeven-Wの名前を挙げ、openpencil.devとHomebrew coreのcaskについて注意し、glibc 2.39の要件と版の指定方法を書いている。 | PRのdiff | REQ-011 |
 | AC-8 | CIの`all-tests`が通り、PRが列挙した5つのファイルだけを変え、PRが`git-spice-workflow`を通してtype `feat(openpencil)`で作られている。 | PRのチェックとファイルの一覧 | REQ-013 |
 
 ### Out Of Scope
