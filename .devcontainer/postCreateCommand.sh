@@ -15,6 +15,9 @@ if ! gh auth status > /dev/null 2>&1; then
 fi
 
 echo 'Setting up git-spice...'
+git-spice --no-prompt repo init --trunk main --remote origin
+git config --local spice.experiment.merge true
+git config --local spice.merge.method squash
 # Stop git-spice from adding a stack navigation comment to pull requests.
 # .git/config is shared by every worktree, so setting it once here is enough.
 git config --local spice.submit.navigationComment false
