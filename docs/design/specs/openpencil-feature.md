@@ -12,6 +12,7 @@
 - 作成後に変わった前提: 作成時の`release.yaml`は`workflow_dispatch`だけで動いた。#103の後は、`src/**`（`src/**/README.md`を除く）の変更が`main`にpushされたときにも自動で動く。そのため、実装のPR（#91）を`main`にマージすると、FeatureがGHCRに公開される。
 - 作成後に変わった前提（2026-12-30に確認）: upstreamはv0.10.0から安定版を公開し、`GET /releases/latest`の転送先が得られるようになった。同じv0.10.0で、OpenPencilはOP Studioに改名され、リポジトリは`ZSeven-W/op-studio`に移った（旧URLは転送される）。`op`コマンド、`OPENPENCIL_DESKTOP_BIN`、Linux用のアセットの名前、glibc 2.39の要件は、v0.11.1でも変わらない。
 - 要件の変更（2026-12-30、PR #91のレビューでユーザーが承認）: 既定の版を`latest`に変え、レビューで見つかった検査の抜けを直した。下の「Behavior Requirements」から「Acceptance Criteria」までは、変更後の要件である。「Problem Statement」の事実と「Adopted design」は、作成時の記録として残す。
+- Featureの改名（2026-12-30、ユーザーが決定）: Featureのidを`openpencil`から`op-studio`に変えた。「W6H」から「Open Questions」までは改名後の名前で書く。このファイルの名前、冒頭の見出し、「Problem Statement」、「Adopted design」は、作成時の名前のまま残す。
 - 作成: 2026-11-20、write-requirements-spec lane df-x2kl2、iteration 1、attempt 1。
 
 ### Problem Statement
@@ -36,29 +37,29 @@
 
 | 問い | 答え |
 |----------|--------|
-| Who | ヘッドレスのOpenPencilを必要とするdev containerの開発者とAIエージェント。最初はtascon-frontend。このリポジトリのメンテナーがレビューしてマージする。 |
-| What | 新しいFeature `openpencil`（`src/openpencil/`）と、そのテストシナリオ（`test/openpencil/`）。ZSeven-W/op-studio（旧`ZSeven-W/openpencil`）のReleaseから`op`と`openpencil-desktop`をインストールする。 |
+| Who | ヘッドレスのOP Studioを必要とするdev containerの開発者とAIエージェント。最初はtascon-frontend。このリポジトリのメンテナーがレビューしてマージする。 |
+| What | 新しいFeature `op-studio`（`src/op-studio/`）と、そのテストシナリオ（`test/op-studio/`）。ZSeven-W/op-studio（旧`ZSeven-W/openpencil`）のReleaseから`op`と`openpencil-desktop`をインストールする。 |
 | When | dev containerのイメージのビルド時。シナリオテストはPRのCIで動く。 |
-| Where | コンテナ内のパス`/usr/local/share/openpencil/`と`/usr/local/bin/op`。ダウンロード元は`https://github.com/ZSeven-W/op-studio/releases/download/v<version>/`だけ。 |
+| Where | コンテナ内のパス`/usr/local/share/op-studio/`と`/usr/local/bin/op`。ダウンロード元は`https://github.com/ZSeven-W/op-studio/releases/download/v<version>/`だけ。 |
 | Why | 依頼が、SHA256の確認を備えたFeatureを求めている。版の固定も求めていたが、その理由（安定版が無いこと）が無くなったため、既定値は`latest`にした。これにより、コンテナ内で手作業なしに`op start --headless`が動く。 |
-| Which | ZSeven-W/openpencilだけ。Linuxのx86_64とaarch64だけ。glibc 2.39以降のベース（例: Ubuntu 24.04、Debian 13）だけ。 |
+| Which | ZSeven-W/op-studioだけ。Linuxのx86_64とaarch64だけ。glibc 2.39以降のベース（例: Ubuntu 24.04、Debian 13）だけ。 |
 | How | 設計のApproach Aを基に、既定値を`latest`に変えた`version`オプションを持ち、各アーカイブを同じReleaseの`SHA256SUMS.txt`と`sha256sum -c`で照合する。インストールの形は`git-spice`、`rtk`、`codebase-memory-mcp`に合わせる。 |
 
 ### User Stories
 
-- US-1: 開発者として、glibc 2.39以降のdev containerに`"ghcr.io/P-manBrown/devcontainer-features/openpencil": {}`を足すと、ビルド後は追加の設定なしに、`op start --headless --file design.op`でヘッドレスのMCPサーバーが起動する。
+- US-1: 開発者として、glibc 2.39以降のdev containerに`"ghcr.io/P-manBrown/devcontainer-features/op-studio": {}`を足すと、ビルド後は追加の設定なしに、`op start --headless --file design.op`でヘッドレスのMCPサーバーが起動する。
 - US-2: 古いベース（例: Debian 12、glibc 2.36）を使う開発者として、後からシンボル不足のエラーで失敗するのではなく、今のglibcの版と必要な版を示すメッセージとともに、ビルドが早い段階で失敗する。
-- US-3: セキュリティを重視するメンテナーとして、インストールされたバイナリがすべてZSeven-W/openpencilのReleaseから来たもので、展開前にそのReleaseのSHA256の一覧と一致したことが分かる。
+- US-3: セキュリティを重視するメンテナーとして、インストールされたバイナリがすべてZSeven-W/op-studioのReleaseから来たもので、展開前にそのReleaseのSHA256の一覧と一致したことが分かる。
 - US-4: すでに1Password CLIの`op`を持つ利用者として、Featureがそれを黙って置き換えることはない。
 - US-5: 開発者として、既定では最新の安定版が入り、再現性が必要なときは`version`に正確な版を指定して固定できる。
 
 ### Technical Stories
 
-- TS-1: `src/openpencil/devcontainer-feature.json`が、id、version、オプション、`containerEnv`を宣言する（REQ-001、REQ-002）。
-- TS-2: `src/openpencil/install.sh`が、ダウンロードの前に入力と環境を検証する（REQ-002、REQ-005、REQ-006、REQ-009）。
+- TS-1: `src/op-studio/devcontainer-feature.json`が、id、version、オプション、`containerEnv`を宣言する（REQ-001、REQ-002）。
+- TS-2: `src/op-studio/install.sh`が、ダウンロードの前に入力と環境を検証する（REQ-002、REQ-005、REQ-006、REQ-009）。
 - TS-3: `install.sh`が、ランタイムライブラリをインストールし、ファイルをダウンロード、検証、展開、配置してから、自己確認をする（REQ-003、REQ-004、REQ-007、REQ-008、REQ-010）。
-- TS-4: `src/openpencil/NOTES.md`が、どのOpenPencilか、要件、版の方針、ヘッドレスでの使い方、競合、ライセンスを説明する（REQ-011）。
-- TS-5: `test/openpencil/scenarios.json`と`test/openpencil/openpencil-test.sh`が、インストールとヘッドレスの往復をCIで証明する（REQ-012）。
+- TS-4: `src/op-studio/NOTES.md`が、どのOP Studioか、要件、版の方針、ヘッドレスでの使い方、競合、ライセンスを説明する（REQ-011）。
+- TS-5: `test/op-studio/scenarios.json`と`test/op-studio/op-studio-test.sh`が、インストールとヘッドレスの往復をCIで証明する（REQ-012）。
 - TS-6: 変更は、`git-spice-workflow` Skillを通して`main`への1つのPRとして届ける（REQ-013）。
 
 ### Behavior Requirements
@@ -67,11 +68,11 @@
 
 #### REQ-001 Featureのメタデータ
 
-`src/openpencil/devcontainer-feature.json`は次を含む。
-- `id: "openpencil"`、`version: "1.0.0"`、`name: "OpenPencil (ZSeven-W)"`。
-- `description`。ZSeven-W/openpencilの`op` CLIとヘッドレスの`openpencil-desktop`バイナリをGitHub Releasesからインストールすること、glibc 2.39以降が必要なこと、openpencil.devではないことを書く。
-- `documentationURL`は`https://github.com/P-manBrown/devcontainer-features/tree/main/src/openpencil`、`licenseURL`は`https://github.com/P-manBrown/devcontainer-features/blob/main/LICENSE`。ほかのFeatureと同じ形にする。
-- `containerEnv`: `{"OPENPENCIL_DESKTOP_BIN": "/usr/local/share/openpencil/openpencil-desktop"}`。
+`src/op-studio/devcontainer-feature.json`は次を含む。
+- `id: "op-studio"`、`version: "1.0.0"`、`name: "OP Studio"`。
+- `description`。ZSeven-W/op-studioの`op` CLIとヘッドレスの`openpencil-desktop`バイナリをGitHub Releasesからインストールすること、glibc 2.39以降が必要なこと、openpencil.devではないことを書く。
+- `documentationURL`は`https://github.com/P-manBrown/devcontainer-features/tree/main/src/op-studio`、`licenseURL`は`https://github.com/P-manBrown/devcontainer-features/blob/main/LICENSE`。ほかのFeatureと同じ形にする。
+- `containerEnv`: `{"OPENPENCIL_DESKTOP_BIN": "/usr/local/share/op-studio/openpencil-desktop"}`。
 - `installsAfter`: `["ghcr.io/devcontainers/features/common-utils"]`。
 - `entrypoint`、`mounts`、`postCreateCommand`、`postStartCommand`、その他のライフサイクルコマンドは置かない。
 
@@ -106,7 +107,7 @@
 #### REQ-006 glibcのガード
 
 - ダウンロードの前（aptのステップよりも前）に、スクリプトは`getconf GNU_LIBC_VERSION`を実行する。
-- コマンドが失敗した場合、出力が`glibc `で始まらない場合（例: musl/Alpine）、または版が`2.39`より低い場合（`sort -V`で比較）、スクリプトは次のメッセージを出して0以外で終了する: `OpenPencil <version> requires glibc 2.39 or later (found: <found value or "unknown">). Use a base image such as Ubuntu 24.04 or Debian 13.`
+- コマンドが失敗した場合、出力が`glibc `で始まらない場合（例: musl/Alpine）、または版が`2.39`より低い場合（`sort -V`で比較）、スクリプトは次のメッセージを出して0以外で終了する: `OP Studio <version> requires glibc 2.39 or later (found: <found value or "unknown">). Use a base image such as Ubuntu 24.04 or Debian 13.`
 
 #### REQ-007 ランタイムライブラリ
 
@@ -116,61 +117,61 @@
 #### REQ-008 インストール後の配置と環境変数
 
 - スクリプトは両方のアーカイブを`${tmp_dir}/extract`に展開する。アーカイブが置くはずの場所に`op`、`openpencil-desktop`、`font-notices/`のどれかが無ければ、既存のインストールを削除する前に、足りないものの名前を挙げて0以外で終了する。
-- `/usr/local/share/openpencil/`があれば削除してから作り直す。別の版で再ビルドしたときに古いファイルが残らないようにするため。
-- `op`と`openpencil-desktop`を`install -m 0755`でそこにインストールし、アーカイブの`font-notices/`ディレクトリをそのままそこにコピーし、`ln -sfn /usr/local/share/openpencil/op /usr/local/bin/op`を実行する。
+- `/usr/local/share/op-studio/`があれば削除してから作り直す。別の版で再ビルドしたときに古いファイルが残らないようにするため。
+- `op`と`openpencil-desktop`を`install -m 0755`でそこにインストールし、アーカイブの`font-notices/`ディレクトリをそのままそこにコピーし、`ln -sfn /usr/local/share/op-studio/op /usr/local/bin/op`を実行する。
 - 結果の配置:
 
 ```
-/usr/local/bin/op -> /usr/local/share/openpencil/op
-/usr/local/share/openpencil/op
-/usr/local/share/openpencil/openpencil-desktop
-/usr/local/share/openpencil/font-notices/   (NOTICE.txt and the OFL texts from the archive)
-OPENPENCIL_DESKTOP_BIN=/usr/local/share/openpencil/openpencil-desktop   (containerEnv, REQ-001)
+/usr/local/bin/op -> /usr/local/share/op-studio/op
+/usr/local/share/op-studio/op
+/usr/local/share/op-studio/openpencil-desktop
+/usr/local/share/op-studio/font-notices/   (NOTICE.txt and the OFL texts from the archive)
+OPENPENCIL_DESKTOP_BIN=/usr/local/share/op-studio/openpencil-desktop   (containerEnv, REQ-001)
 ```
 
 #### REQ-009 既存の`op`のガード
 
-- ダウンロードの前に、`/usr/local/bin/op`が（ファイルまたはシンボリックリンクとして）存在し、かつ`/usr/local/share/openpencil/op`を指すシンボリックリンクでなければ、スクリプトは0以外で終了する。メッセージには、別の`op`（例: 1Password CLI）が`/usr/local/bin/op`にインストールされていることと、それを変更していないことを書く。
-- PATH上のほかの場所に`op`がある場合も（1Password CLIのaptパッケージは`/usr/bin/op`に入れる）、実体が`/usr/local/share/openpencil/op`でなければ、その場所を挙げて同じように終了する。
-- すでに`/usr/local/share/openpencil/op`を指すシンボリックリンク（再ビルドの場合）は許し、置き換える。
+- ダウンロードの前に、`/usr/local/bin/op`が（ファイルまたはシンボリックリンクとして）存在し、かつ`/usr/local/share/op-studio/op`を指すシンボリックリンクでなければ、スクリプトは0以外で終了する。メッセージには、別の`op`（例: 1Password CLI）が`/usr/local/bin/op`にインストールされていることと、それを変更していないことを書く。
+- PATH上のほかの場所に`op`がある場合も（1Password CLIのaptパッケージは`/usr/bin/op`に入れる）、実体が`/usr/local/share/op-studio/op`でなければ、その場所を挙げて同じように終了する。
+- すでに`/usr/local/share/op-studio/op`を指すシンボリックリンク（再ビルドの場合）は許し、置き換える。
 
 #### REQ-010 ビルド時の自己確認
 
-- `ldd /usr/local/share/openpencil/openpencil-desktop`と`ldd /usr/local/share/openpencil/op`は、0で終了し、`not found`を含む行を出力してはならない。`ldd`が失敗した場合や`not found`の行がある場合、スクリプトは`ldd`の出力を表示して0以外で終了する。
+- `ldd /usr/local/share/op-studio/openpencil-desktop`と`ldd /usr/local/share/op-studio/op`は、0で終了し、`not found`を含む行を出力してはならない。`ldd`が失敗した場合や`not found`の行がある場合、スクリプトは`ldd`の出力を表示して0以外で終了する。
 - スクリプトは`/usr/local/bin/op --version`を実行して`Installed: <output>`を出力し、その出力に、二重引用符で囲んだ`"${VERSION}"`が含まれなければ（`0.8.5`の指定で`0.8.50`を受け入れないため）、版の不一致のエラーで0以外で終了する。
 - 成功したときにスクリプトが最後に出力する行は`Done!`。
 
 #### REQ-011 NOTESと生成されるREADME
 
-`src/openpencil/NOTES.md`は、次の短いセクションを持つ。
-- **Which OpenPencil**: v0.10.0でOP Studioに改名されたこと、ZSeven-W/op-studio（旧ZSeven-W/openpencil）とそのURL。openpencil.dev（Danila Poyarkov）でも、Homebrew coreの`openpencil` caskでもない。
+`src/op-studio/NOTES.md`は、次の短いセクションを持つ。
+- **Which OP Studio**: v0.10.0でOP Studioに改名されたこと、ZSeven-W/op-studio（旧ZSeven-W/openpencil）とそのURL。openpencil.dev（Danila Poyarkov）でも、Homebrew coreの`openpencil` caskでもない。
 - **Requirements**: glibc 2.39以降（例: Ubuntu 24.04、Debian 13）、x86_64またはaarch64。Debian 12ベースのイメージ（例: `node:22-bookworm`）は、ビルド時に分かりやすいメッセージを出して失敗する。
 - **Version**: 既定値は`latest`（ビルド時の最新の安定版）。再現性が必要な場合やprereleaseを使う場合は、正確な版を指定する。各アーカイブはReleaseの`SHA256SUMS.txt`と照合する。
 - **Headless use**: `op start --headless --file design.op`、続けて`op status`、`op tools`、`op <tool> key=value`、`op stop`。`OPENPENCIL_DESKTOP_BIN`は設定済み。
 - **Conflicts**: `/usr/local/bin/op`またはPATH上のほかの場所に別の`op`（例: 1Password CLI）があると、インストールは失敗する。このFeatureより後に入る`op`は検出しない。
-- **Licenses**: `openpencil-desktop`に同梱されたフォントの表記は、`/usr/local/share/openpencil/font-notices/`に残す。
+- **Licenses**: `openpencil-desktop`に同梱されたフォントの表記は、`/usr/local/share/op-studio/font-notices/`に残す。
 
-`src/openpencil/README.md`はコミットしない。`release.yaml`が生成する。
+`src/op-studio/README.md`はコミットしない。`release.yaml`が生成する。
 
 #### REQ-012 テストシナリオ
 
-`test/openpencil/scenarios.json`は、ちょうど1つのシナリオを持つ。
+`test/op-studio/scenarios.json`は、ちょうど1つのシナリオを持つ。
 
 ```json
 {
-  "openpencil-test": {
+  "op-studio-test": {
     "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
     "remoteUser": "vscode",
-    "features": { "openpencil": {} }
+    "features": { "op-studio": {} }
   }
 }
 ```
 
-`test/openpencil/openpencil-test.sh`（`#!/bin/bash`、`set -e`、`source dev-container-features-test-lib`、`check`の呼び出し、`reportResults`）は、次をそれぞれ1回の`check`の呼び出しで確認する。
+`test/op-studio/op-studio-test.sh`（`#!/bin/bash`、`set -e`、`source dev-container-features-test-lib`、`check`の呼び出し、`reportResults`）は、次をそれぞれ1回の`check`の呼び出しで確認する。
 1. `op --version`の出力に、`"version":"<数字>.<数字>.<数字>`の形の版が含まれる（既定値が`latest`なので、特定の版とは比べない。要求した版との一致はREQ-010が確かめる）。
-2. `OPENPENCIL_DESKTOP_BIN`が`/usr/local/share/openpencil/openpencil-desktop`と等しく、そのファイルが実行可能である。
+2. `OPENPENCIL_DESKTOP_BIN`が`/usr/local/share/op-studio/openpencil-desktop`と等しく、そのファイルが実行可能である。
 3. どちらのバイナリでも、`ldd`が`not found`の行を出力しない。
-4. `/usr/local/share/openpencil/font-notices/NOTICE.txt`が存在する。
+4. `/usr/local/share/op-studio/font-notices/NOTICE.txt`が存在する。
 5. ヘッドレスの往復。シナリオの`vscode`ユーザーで、`mktemp -d`で作ったディレクトリの中で、固定のポート`7391`を使って実行する（CIで7391が使われている場合、実装者は別の固定ポートを選んでよい。a〜cでは同じポートを使う）。
    - a. `op --port 7391 start --headless --file "$dir/t.op"`が0で終了する。
    - b. `op --port 7391 status`の出力に`"running":true`が含まれる。`op status`はサーバーが動いていなくても0で終了するので、終了コードだけでは足りない。
@@ -182,10 +183,10 @@ glibcが古すぎる場合の経路にはシナリオが無い。テストライ
 
 #### REQ-013 納品と検証
 
-- 変更するファイルは、ちょうど`src/openpencil/devcontainer-feature.json`、`src/openpencil/install.sh`（mode 0755）、`src/openpencil/NOTES.md`、`test/openpencil/scenarios.json`、`test/openpencil/openpencil-test.sh`とする。ほかのFeatureのファイルは変えない。このリポジトリ自身の`.devcontainer.json`にも、このFeatureを足さない（glibcが2.36のため）。
-- リポジトリの`git-spice-workflow` Skillを通して、1つのブランチと、`main`への1つのPRにする。Conventional Commitのtypeとscopeは`feat(openpencil)`。
+- 変更するファイルは、ちょうど`src/op-studio/devcontainer-feature.json`、`src/op-studio/install.sh`（mode 0755）、`src/op-studio/NOTES.md`、`test/op-studio/scenarios.json`、`test/op-studio/op-studio-test.sh`とする。ほかのFeatureのファイルは変えない。このリポジトリ自身の`.devcontainer.json`にも、このFeatureを足さない（glibcが2.36のため）。
+- リポジトリの`git-spice-workflow` Skillを通して、1つのブランチと、`main`への1つのPRにする。Conventional Commitのtypeとscopeは`feat(op-studio)`。
 - PRの前に、実装者は次を実行して記録する。両方のスクリプトの`bash -n`。インストールされている場合は、両方のスクリプトの`shellcheck`。両方のJSONファイルの`jq .`。v0.8.5のReleaseからの、Linux用の4つのアセットと`SHA256SUMS.txt`の手作業でのダウンロードと、それらに対する`sha256sum -c`。glibcのガードの手作業での確認（このdev container（Debian 12、glibc 2.36）で、`VERSION=0.8.5`を付けて`install.sh`をrootで実行し、ダウンロードの前にREQ-006のメッセージを出して0以外で終了することを確かめる）。
-- シナリオテストはCIでだけ動く（このdev containerにはDockerが無い）。`openpencil`に対するCIの`test-scenarios`の項目と、`all-tests`のチェックが、REQ-012の受け入れの証拠になる。
+- シナリオテストはCIでだけ動く（このdev containerにはDockerが無い）。`op-studio`に対するCIの`test-scenarios`の項目と、`all-tests`のチェックが、REQ-012の受け入れの証拠になる。
 
 #### Coverage
 
@@ -211,7 +212,7 @@ glibcが古すぎる場合の経路にはシナリオが無い。テストライ
 |------|---------|-----------------|
 | REQ-002 既定の版 | オプションを設定しない、または空 | 最新の安定版をインストールする（2026-12-30の時点では0.11.1） |
 | REQ-002 先頭の`v` | `version: "v0.8.5"` | `0.8.5`として扱う |
-| REQ-002 `latest`の解決の失敗 | `releases/latest`がタグへ転送されない | `Failed to resolve the latest OpenPencil version`を出してビルドが失敗する |
+| REQ-002 `latest`の解決の失敗 | `releases/latest`がタグへ転送されない | `Failed to resolve the latest OP Studio version`を出してビルドが失敗する |
 | REQ-002 形式の誤り | `version: "0.8"` | ダウンロードの前にビルドが失敗する |
 | REQ-003 存在しないタグ | `version: "9.9.9"` | `curl -f`が404を受け取り、ビルドが失敗する |
 | REQ-004 チェックサムの不一致 | アーカイブのバイト列が`SHA256SUMS.txt`と異なる | `sha256sum -c`が失敗する。何も展開されず、ビルドが失敗する |
@@ -223,8 +224,8 @@ glibcが古すぎる場合の経路にはシナリオが無い。テストライ
 | REQ-006 OK | `base:ubuntu`（Ubuntu 24.04、glibc 2.39） | ガードを通過する |
 | REQ-009 1Passwordの`op`がある | `/usr/local/bin/op`が通常のファイル | ビルドが失敗する。ファイルは変わらない |
 | REQ-009 aptの1Password CLIがある | `/usr/bin/op`が通常のファイル | `/usr/bin/op`を挙げてビルドが失敗する。ファイルは変わらない |
-| REQ-009 再ビルド | `/usr/local/bin/op` -> `/usr/local/share/openpencil/op` | 許す。リンクを作り直す |
-| REQ-008 版の変更 | 別の有効な版で再ビルドする | `/usr/local/share/openpencil/`を丸ごと置き換える |
+| REQ-009 再ビルド | `/usr/local/bin/op` -> `/usr/local/share/op-studio/op` | 許す。リンクを作り直す |
+| REQ-008 版の変更 | 別の有効な版で再ビルドする | `/usr/local/share/op-studio/`を丸ごと置き換える |
 | REQ-010 ライブラリの不足 | aptもlibfontconfigも無いベース | `ldd`が`not found`を示す。それを列挙してビルドが失敗する |
 | REQ-012 statusの確認 | サーバーが動いていない | `op --port 7391 status`は`{"running":false}`を出力して0で終了する。`"running":true`が無いので確認は失敗する |
 
@@ -232,25 +233,25 @@ glibcが古すぎる場合の経路にはシナリオが無い。テストライ
 
 | AC | 基準 | 証拠 | 要件 |
 |----|-----------|----------|--------------|
-| AC-1 | `src/openpencil/`に、`devcontainer-feature.json`（id `openpencil`、version `1.0.0`、`version`の既定値`latest`、`containerEnv.OPENPENCIL_DESKTOP_BIN`）、実行可能な`install.sh`、`NOTES.md`があり、`README.md`が無い。 | PRのdiff、`jq .`、`git ls-files -s`のmode 100755 | REQ-001, REQ-002, REQ-011 |
+| AC-1 | `src/op-studio/`に、`devcontainer-feature.json`（id `op-studio`、version `1.0.0`、`version`の既定値`latest`、`containerEnv.OPENPENCIL_DESKTOP_BIN`）、実行可能な`install.sh`、`NOTES.md`があり、`README.md`が無い。 | PRのdiff、`jq .`、`git ls-files -s`のmode 100755 | REQ-001, REQ-002, REQ-011 |
 | AC-2 | `install.sh`は`github.com/ZSeven-W/op-studio/releases/download/v<version>/`からだけダウンロードし、どちらのアーカイブも展開する前に、両方をそのReleaseの`SHA256SUMS.txt`と`sha256sum -c`で照合する。 | `install.sh`のコードレビュー、4つのアセットの手作業での`sha256sum -c` | REQ-003, REQ-004 |
 | AC-3 | `version`の形式が誤っていれば、REQ-002のメッセージを出してビルドが失敗する。既定値では最新の安定版をインストールする。 | コードレビュー、CIのシナリオ（`op --version`） | REQ-002 |
 | AC-4 | glibcが2.39未満なら、ダウンロードの前にREQ-006のメッセージを出してビルドが失敗する。 | このdev containerでの手作業の実行の、記録した出力 | REQ-005, REQ-006 |
-| AC-5 | `mcr.microsoft.com/devcontainers/base:ubuntu`で、`openpencil-test`のシナリオがCIで通る。`op status`が`"running":true`を返すヘッドレスの往復を含む。 | CIの`test-scenarios`（openpencil）の結果 | REQ-007, REQ-008, REQ-010, REQ-012 |
-| AC-6 | OpenPencilのものではない既存の`op`を、上書きすることも、黙って隠すこともない。 | REQ-009のガードのコードレビュー（ダウンロードの前に動く） | REQ-009 |
+| AC-5 | `mcr.microsoft.com/devcontainers/base:ubuntu`で、`op-studio-test`のシナリオがCIで通る。`op status`が`"running":true`を返すヘッドレスの往復を含む。 | CIの`test-scenarios`（op-studio）の結果 | REQ-007, REQ-008, REQ-010, REQ-012 |
+| AC-6 | OP Studioのものではない既存の`op`を、上書きすることも、黙って隠すこともない。 | REQ-009のガードのコードレビュー（ダウンロードの前に動く） | REQ-009 |
 | AC-7 | `NOTES.md`が、ZSeven-Wの名前を挙げ、openpencil.devとHomebrew coreのcaskについて注意し、glibc 2.39の要件と版の指定方法を書いている。 | PRのdiff | REQ-011 |
-| AC-8 | CIの`all-tests`が通り、PRが列挙した5つのファイルだけを変え、PRが`git-spice-workflow`を通してtype `feat(openpencil)`で作られている。 | PRのチェックとファイルの一覧 | REQ-013 |
+| AC-8 | CIの`all-tests`が通り、PRが列挙した5つのファイルだけを変え、PRが`git-spice-workflow`を通してtype `feat(op-studio)`で作られている。 | PRのチェックとファイルの一覧 | REQ-013 |
 
 ### Out Of Scope
 
 - FeatureのGHCRへの公開の作業。作成時の`release.yaml`は`workflow_dispatch`だけで動き、人間が実行する前提だった（今は`main`へのpushでも動く。冒頭の「作成後に変わった前提」を参照）。
 - tascon-frontendの変更（ベースイメージ、Featureの利用、docs）。これらは依頼の項目2と3。
-- Claude CodeやCodexのMCPサーバーまたはskillとしてのOpenPencilの登録（`op install`）と、entrypointやライフサイクルのフック。
+- Claude CodeやCodexのMCPサーバーまたはskillとしてのOP Studioの登録（`op install`）と、entrypointやライフサイクルのフック。
 - 2.39より古いglibcへの対応。shimもソースからのビルドも行わない。
 - GUIやライブエディター（`--headless`を付けない`op start`、`op start --web`）、`.deb`とAppImageのパッケージ、VS Codeの拡張機能、AI機能。
 - `openpencil-desktop`を省くオプション。
 - このリポジトリ自身の`.devcontainer.json`へのFeatureの追加。
-- `src/openpencil/README.md`のコミット。
+- `src/op-studio/README.md`のコミット。
 - 期待するSHA256の値を`install.sh`に書き込むこと（設計のApproach B）。Open Questionsを参照。
 
 ### Open Questions
