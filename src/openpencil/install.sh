@@ -70,6 +70,14 @@ if [[ -e "${op_link}" || -L "${op_link}" ]]; then
 		exit 1
 	fi
 fi
+# An 'op' elsewhere on PATH (the 1Password CLI apt package uses /usr/bin/op)
+# would be silently shadowed by, or would shadow, the link in /usr/local/bin.
+while IFS= read -r other_op; do
+	if [[ "$(readlink -f "${other_op}")" != "${install_dir}/op" ]]; then
+		err "ERROR: Another 'op' (for example the 1Password CLI) is installed at ${other_op}. It was not changed. Remove it before installing OpenPencil."
+		exit 1
+	fi
+done < <(type -aP op || true)
 
 # Install runtime libraries
 if command -v apt-get > /dev/null 2>&1; then
@@ -111,6 +119,10 @@ for file in op openpencil-desktop; do
 		exit 1
 	fi
 done
+if [[ ! -d "${extract_dir}/font-notices" ]]; then
+	err "ERROR: font-notices was not found in the downloaded archives."
+	exit 1
+fi
 
 rm -rf "${install_dir}"
 mkdir -p "${install_dir}"
@@ -121,16 +133,16 @@ ln -sfn "${install_dir}/op" "${op_link}"
 
 # Self-check
 for bin in "${install_dir}/openpencil-desktop" "${install_dir}/op"; do
-	if missing="$(ldd "${bin}" | grep 'not found')"; then
-		err "ERROR: Missing shared libraries for ${bin}:"
-		err "${missing}"
+	if ! libraries="$(ldd "${bin}" 2>&1)" || grep -q 'not found' <<< "${libraries}"; then
+		err "ERROR: Shared library check failed for ${bin}:"
+		err "${libraries}"
 		exit 1
 	fi
 done
 
 installed_version="$("${op_link}" --version)"
 echo "Installed: ${installed_version}"
-if [[ "${installed_version}" != *"${VERSION}"* ]]; then
+if [[ "${installed_version}" != *"\"${VERSION}\""* ]]; then
 	err "ERROR: Version mismatch: expected ${VERSION}, got ${installed_version}."
 	exit 1
 fi

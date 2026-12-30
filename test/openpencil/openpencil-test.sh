@@ -45,6 +45,19 @@ headless_tools() {
 	output="$(op --port "${port}" tools)" || return
 	grep -qF '"name"' <<< "${output}"
 }
+headless_stop() {
+	local attempt
+	# 'op stop' exits 0 even if it finds no server, so check the status too.
+	op stop || return
+	for attempt in $(seq 1 10); do
+		if op --port "${port}" status | grep -qE '"running"[[:space:]]*:[[:space:]]*false'; then
+			return 0
+		fi
+		sleep 1
+	done
+	op --port "${port}" status >&2 || true
+	return 1
+}
 
 # Definition specific tests
 check "op_version" op_version
@@ -54,7 +67,7 @@ check "font_notices" test -f "${install_dir}/font-notices/NOTICE.txt"
 check "headless_start" headless_start
 check "headless_status_running" headless_status
 check "headless_tools" headless_tools
-check "headless_stop" op stop
+check "headless_stop" headless_stop
 
 # Report result
 reportResults

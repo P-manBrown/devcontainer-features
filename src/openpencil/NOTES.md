@@ -27,7 +27,7 @@ op stop
 
 ## Conflicts
 
-The install fails if another `/usr/local/bin/op` (for example the 1Password CLI) is present. The existing file is left unchanged.
+The 1Password CLI is also named `op`. The install fails if another `op` is present at `/usr/local/bin/op` or anywhere else on `PATH` (the 1Password apt package uses `/usr/bin/op`). The existing file is left unchanged. An `op` that is installed after this Feature is not detected.
 
 ## Licenses
 
