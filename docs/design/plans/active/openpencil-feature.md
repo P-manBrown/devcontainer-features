@@ -1,52 +1,52 @@
-# `openpencil` Feature Implementation Plan
+# `openpencil` Feature 実装plan
 
 Spec: docs/design/specs/openpencil-feature.md
 
-> **For agentic workers:** this plan is executed through Gas City implementation beads (one bead per `### Task N`), using the Superpowers executing-plans / test-driven-development methodology inside each bead. Do not dispatch provider-native subagents. Steps use checkbox (`- [ ]`) syntax for tracking. Run the tasks in order: Task 2 depends on Task 1, Task 3 depends on Task 2. All three tasks commit to the same feature branch.
+> **For agentic workers:** このplanは、Gas Cityの実装bead（`### Task N`ごとに1つのbead）を通して実行し、各beadの中ではSuperpowersのexecuting-plans / test-driven-developmentの方法論を使う。provider-nativeのsubagentは起動しない。ステップの進み具合はチェックボックス（`- [ ]`）で追跡する。Taskは順番に実行する。Task 2はTask 1に、Task 3はTask 2に依存する。3つのTaskはすべて同じfeatureブランチにコミットする。
 
-**Goal:** Add a dev container Feature `openpencil` that installs the ZSeven-W/openpencil `op` CLI and the headless `openpencil-desktop` binary from the pinned v0.8.5 GitHub Release, verified with SHA256, plus a CI scenario that proves a headless round trip.
+**Goal:** 固定したv0.8.5のGitHub Releaseから、ZSeven-W/openpencilの`op` CLIとヘッドレスの`openpencil-desktop`バイナリを、SHA256で検証してインストールするdev container Feature `openpencil`を足す。あわせて、ヘッドレスの往復を証明するCIのシナリオを足す。
 
-**Architecture:** A new Feature directory `src/openpencil/` (metadata JSON, `install.sh`, `NOTES.md`) and its test directory `test/openpencil/` (one scenario). `install.sh` follows the repository's existing GitHub-Release pattern (`git-spice`, `rtk`): fail-fast guards, download into a `mktemp -d` cleaned by `trap`, `grep` the asset's line from the Release checksum file, `sha256sum -c`, `install -m 0755`, `echo "Done!"`. The binaries live in `/usr/local/share/openpencil/`, `/usr/local/bin/op` is a symlink, and `containerEnv` presets `OPENPENCIL_DESKTOP_BIN`.
+**Architecture:** 新しいFeatureのディレクトリ`src/openpencil/`（メタデータのJSON、`install.sh`、`NOTES.md`）と、そのテストのディレクトリ`test/openpencil/`（シナリオ1つ）を作る。`install.sh`は、リポジトリにあるGitHub Release用の形（`git-spice`、`rtk`）に従う。つまり、早く失敗するガード、`trap`で片付ける`mktemp -d`へのダウンロード、Releaseのチェックサムファイルからのアセットの行の`grep`、`sha256sum -c`、`install -m 0755`、`echo "Done!"`の順に行う。バイナリは`/usr/local/share/openpencil/`に置き、`/usr/local/bin/op`はシンボリックリンクにし、`containerEnv`で`OPENPENCIL_DESKTOP_BIN`をあらかじめ設定する。
 
-**Tech Stack:** Bash (`set -eu`, tab indentation), dev container Feature spec (`devcontainer-feature.json`), `devcontainer features test` with `dev-container-features-test-lib` (CI only), `jq`, `sha256sum`, `getconf`, `ldd`, git-spice.
+**Tech Stack:** Bash（`set -eu`、タブのインデント）、dev container Featureの仕様（`devcontainer-feature.json`）、`dev-container-features-test-lib`を使う`devcontainer features test`（CIだけ）、`jq`、`sha256sum`、`getconf`、`ldd`、git-spice。
 
-- Plan written: 2026-11-20 by plan step df-oe63h (workflow root df-d38if), iteration 1, attempt 1.
-- Inputs: requirements `/workspaces/devcontainer-features/.gc-artifacts/openpencil-feature/requirements.md` (approved), design `/workspaces/devcontainer-features/.gc-artifacts/openpencil-feature/brainstorming/design.md` (approved).
-- Plan mirror: none. The planning lane runs in the main checkout, which belongs to the human, so no copy was written under `docs/superpowers/plans/`. This file is the only copy.
+- planの作成: 2026-11-20、planステップdf-oe63h（workflow root df-d38if）、iteration 1、attempt 1。
+- 入力: 要件`/workspaces/devcontainer-features/.gc-artifacts/openpencil-feature/requirements.md`（承認済み）、設計`/workspaces/devcontainer-features/.gc-artifacts/openpencil-feature/brainstorming/design.md`（承認済み）。
+- planの写し: なし。計画のlaneはmain checkoutで動き、main checkoutは人間のものなので、`docs/superpowers/plans/`の下に写しを書いていない。このファイルが唯一の写しである。
 
 ## Context/Purpose
 
-Five new files, one branch, one PR (`feat(openpencil)`), no change to any existing file:
+新しいファイル5つ、ブランチ1つ、PR1つ（`feat(openpencil)`）。既存のファイルは変えない。
 
-| File | Responsibility | Task |
+| ファイル | 責務 | Task |
 |------|----------------|------|
-| `test/openpencil/scenarios.json` | One CI scenario `openpencil-test` on `mcr.microsoft.com/devcontainers/base:ubuntu` (Ubuntu 24.04, glibc 2.39), `remoteUser: vscode` | Task 1 |
-| `test/openpencil/openpencil-test.sh` (mode 0755) | Checks version, env var, shared libraries, font notices and the headless start/status/tools/stop round trip | Task 1 |
-| `src/openpencil/devcontainer-feature.json` | Feature id/version/name/description, pinned `version` option, `containerEnv`, `installsAfter` | Task 2 |
-| `src/openpencil/install.sh` (mode 0755) | Guards, apt runtime libraries, download, SHA256 check, install layout, build-time self-check | Task 2 |
-| `src/openpencil/NOTES.md` | Which OpenPencil, requirements, version policy, headless use, conflicts, licences (merged into the generated README by `release.yaml`) | Task 3 |
+| `test/openpencil/scenarios.json` | `mcr.microsoft.com/devcontainers/base:ubuntu`（Ubuntu 24.04、glibc 2.39）、`remoteUser: vscode`で動く、CIのシナリオ1つ`openpencil-test` | Task 1 |
+| `test/openpencil/openpencil-test.sh`（mode 0755） | 版、環境変数、共有ライブラリ、フォントの表記、ヘッドレスのstart/status/tools/stopの往復を確認する | Task 1 |
+| `src/openpencil/devcontainer-feature.json` | Featureのid/version/name/description、固定した`version`オプション、`containerEnv`、`installsAfter` | Task 2 |
+| `src/openpencil/install.sh`（mode 0755） | ガード、aptのランタイムライブラリ、ダウンロード、SHA256の確認、インストール後の配置、ビルド時の自己確認 | Task 2 |
+| `src/openpencil/NOTES.md` | どのOpenPencilか、要件、版の方針、ヘッドレスでの使い方、競合、ライセンス（`release.yaml`が、生成するREADMEに取り込む） | Task 3 |
 
-Sequencing: the scenario test is written first (Task 1) so the Feature is built against a fixed acceptance target. Task 2 builds the Feature itself and proves every pre-download guard locally (red before the script exists, green after). Task 3 adds the user documentation and checks the final change set. The CI scenario (`test-scenarios` matrix entry `openpencil`) and `all-tests` are the end-to-end acceptance evidence; they run after the PR is opened by the workflow's publish lifecycle, not inside these tasks.
+順序: 先にシナリオテストを書き（Task 1）、定まった受け入れの目標に対してFeatureを作る。Task 2はFeature本体を作り、ダウンロード前のすべてのガードを手元で証明する（スクリプトができる前は赤、できた後は緑）。Task 3は利用者向けの文書を足し、最終的な変更の範囲を確認する。CIのシナリオ（`test-scenarios`のmatrixの項目`openpencil`）と`all-tests`が、end-to-endの受け入れの証拠になる。これらは、workflowのpublishのライフサイクルがPRを開いた後に動き、このTaskの中では動かない。
 
-Lifecycle note (not tasks): prepare, requirements, plan, plan-review, decompose, implement, summarize-implementation, review, finalize and publish are run by the `superpowers-build` formula itself. Opening the PR is part of that lifecycle (workflow var `open_pr=false`, `push=true`); the tasks below end at local commits on the feature branch.
+ライフサイクルについての注記（Taskではない）: prepare、requirements、plan、plan-review、decompose、implement、summarize-implementation、review、finalize、publishは、`superpowers-build` formula自身が実行する。PRを開くのはそのライフサイクルの一部（workflowの変数`open_pr=false`、`push=true`）で、下のTaskはfeatureブランチへのローカルのコミットで終わる。
 
 ### Traceability
 
-| Requirement | Implemented in | Verified by |
+| 要件 | 実装する場所 | 検証する方法 |
 |-------------|----------------|-------------|
-| REQ-001 Feature metadata | Task 2 (JSON) | Task 2 Step 2/8 (`jq` assertions), CI `validate.yml` |
-| REQ-002 Pinned version option | Task 2 (JSON option, `install.sh` version guard) | Task 2 Step 6 (local `latest`/`0.8`/empty/`v0.8.5` runs), CI scenario check 1 |
-| REQ-003 Download source | Task 2 (`install.sh` download block) | Task 2 Step 9 (grep for URLs), Task 2 Step 10 (manual download) |
-| REQ-004 SHA256 before unpacking | Task 2 (`install.sh` verify loop precedes extraction) | Task 2 Step 9 (code order check), Task 2 Step 10 (`sha256sum -c` of four assets) |
-| REQ-005 Preconditions | Task 2 (`install.sh` root/curl/arch) | Task 2 Step 6 (non-root run) |
-| REQ-006 glibc guard | Task 2 (`install.sh` glibc block) | Task 2 Step 6 (sudo run on glibc 2.36, recorded) |
-| REQ-007 Runtime libraries | Task 2 (`install.sh` apt block) | CI scenario check 3 (`ldd`) |
-| REQ-008 Install layout and environment | Task 2 (`install.sh` install block, `containerEnv`) | CI scenario checks 2 and 4 |
-| REQ-009 Existing `op` guard | Task 2 (`install.sh` guard before apt and download) | Task 2 Step 9 (code review of guard position) |
-| REQ-010 Build-time self-check | Task 2 (`install.sh` ldd + version block) | CI build log (`Installed: {"version":"0.8.5"}`, `Done!`) |
-| REQ-011 Notes, generated README | Task 3 (`NOTES.md`, no README) | Task 3 Step 3 (grep assertions), Step 5 (no README) |
-| REQ-012 Test scenario | Task 1 | Task 1 Steps 3-5 locally, CI `test-scenarios (openpencil)` |
-| REQ-013 Delivery and verification | Tasks 1-3 (commits), Task 3 Step 5 (change-set check) | Task 2 Steps 6/10, Task 3 Step 5; PR and CI in the publish lifecycle |
+| REQ-001 Featureのメタデータ | Task 2（JSON） | Task 2 Step 2/8（`jq`のアサーション）、CIの`validate.yml` |
+| REQ-002 固定した版のオプション | Task 2（JSONのオプション、`install.sh`の版のガード） | Task 2 Step 6（手元での`latest`/`0.8`/空/`v0.8.5`の実行）、CIのシナリオの確認1 |
+| REQ-003 ダウンロード元 | Task 2（`install.sh`のダウンロードのブロック） | Task 2 Step 9（URLのgrep）、Task 2 Step 10（手作業でのダウンロード） |
+| REQ-004 展開前のSHA256 | Task 2（`install.sh`の検証のループが展開より前にある） | Task 2 Step 9（コードの順序の確認）、Task 2 Step 10（4つのアセットの`sha256sum -c`） |
+| REQ-005 前提条件 | Task 2（`install.sh`のroot/curl/アーキテクチャ） | Task 2 Step 6（root以外での実行） |
+| REQ-006 glibcのガード | Task 2（`install.sh`のglibcのブロック） | Task 2 Step 6（glibc 2.36でのsudoの実行、記録する） |
+| REQ-007 ランタイムライブラリ | Task 2（`install.sh`のaptのブロック） | CIのシナリオの確認3（`ldd`） |
+| REQ-008 インストール後の配置と環境変数 | Task 2（`install.sh`のインストールのブロック、`containerEnv`） | CIのシナリオの確認2と4 |
+| REQ-009 既存の`op`のガード | Task 2（`install.sh`の、aptとダウンロードより前のガード） | Task 2 Step 9（ガードの位置のコードレビュー） |
+| REQ-010 ビルド時の自己確認 | Task 2（`install.sh`のlddと版のブロック） | CIのビルドログ（`Installed: {"version":"0.8.5"}`、`Done!`） |
+| REQ-011 NOTES、生成されるREADME | Task 3（`NOTES.md`。READMEは無し） | Task 3 Step 3（grepのアサーション）、Step 5（READMEが無いこと） |
+| REQ-012 テストシナリオ | Task 1 | 手元ではTask 1 Step 3〜5、CIの`test-scenarios (openpencil)` |
+| REQ-013 納品と検証 | Task 1〜3（コミット）、Task 3 Step 5（変更の範囲の確認） | Task 2 Step 6/10、Task 3 Step 5。PRとCIはpublishのライフサイクル |
 
 ### Coverage
 
@@ -68,55 +68,55 @@ Lifecycle note (not tasks): prepare, requirements, plan, plan-review, decompose,
 
 ## Current System
 
-Repository facts the implementer needs (checked 2026-11-20 on `main` at e71922b):
+実装者が必要とするリポジトリの事実（2026-11-20に、`main`のe71922bで確認）:
 
-- Features live in `src/<id>/` with `devcontainer-feature.json`, an executable `install.sh` (git mode 100755) and an optional `NOTES.md` that uses `##` headings. Tests live in `test/<id>/`: `scenarios.json` plus one executable `<scenario>.sh` per scenario (also 100755). Examples to read: `src/git-spice/install.sh`, `src/rtk/install.sh`, `src/rtk/devcontainer-feature.json`, `test/rtk/scenarios.json`, `test/rtk/rtk-test.sh`.
-- `.editorconfig`: `*.sh` uses tabs; everything else 2-space indentation; LF; final newline.
-- Shell conventions: `#!/usr/bin/env bash`, `set -eu`, an `err()` helper printing red to stderr, the root-check message block, `curl --version` presence check, `uname -m` → `x86_64` / `aarch64` (`arm64` → `aarch64`), errors prefixed `ERROR: `, last line `echo "Done!"`.
-- CI (`.github/workflows/test.yaml`): the `plan` job lists every `src/*/devcontainer-feature.json`, so a new Feature is picked up automatically. `test-scenarios` runs `devcontainer features test -f <id> --skip-autogenerated .` (scenarios only). `all-tests` is the required check. `validate.yml` validates every `devcontainer-feature.json` on PRs.
-- `src/<id>/README.md` is generated by `release.yaml` (manual `workflow_dispatch`). New Features (for example `bmad`) do not commit one.
-- The repository root `README.md` is the template's and does not list Features, so it needs no change.
-- This dev container: Debian 12, `aarch64`, glibc 2.36, no Docker, `sudo` available without a password, `jq`/`curl`/`sha256sum`/`getconf` present, `shellcheck` not installed. Scenario tests cannot run here.
+- Featureは`src/<id>/`にあり、`devcontainer-feature.json`、実行可能な`install.sh`（gitのmode 100755）、`##`の見出しを使う任意の`NOTES.md`を持つ。テストは`test/<id>/`にあり、`scenarios.json`と、シナリオごとに1つの実行可能な`<scenario>.sh`（同じく100755）を持つ。読むべき例: `src/git-spice/install.sh`、`src/rtk/install.sh`、`src/rtk/devcontainer-feature.json`、`test/rtk/scenarios.json`、`test/rtk/rtk-test.sh`。
+- `.editorconfig`: `*.sh`はタブ、それ以外は2スペースのインデント。LF。ファイルの末尾に改行。
+- シェルの慣習: `#!/usr/bin/env bash`、`set -eu`、赤でstderrに出力するヘルパー`err()`、rootの確認のメッセージのブロック、`curl --version`による有無の確認、`uname -m` → `x86_64` / `aarch64`（`arm64` → `aarch64`）、`ERROR: `で始まるエラー、最後の行は`echo "Done!"`。
+- CI（`.github/workflows/test.yaml`）: `plan`ジョブがすべての`src/*/devcontainer-feature.json`を列挙するので、新しいFeatureは自動的に対象になる。`test-scenarios`は`devcontainer features test -f <id> --skip-autogenerated .`を実行する（シナリオだけ）。`all-tests`が必須のチェック。`validate.yml`は、PRですべての`devcontainer-feature.json`を検証する。
+- `src/<id>/README.md`は`release.yaml`（手動の`workflow_dispatch`）が生成する。新しいFeature（例: `bmad`）はコミットしていない。
+- リポジトリのルートの`README.md`はテンプレートのもので、Featureを列挙していないので、変える必要は無い。
+- このdev container: Debian 12、`aarch64`、glibc 2.36、Docker無し、`sudo`はパスワード無しで使える、`jq`/`curl`/`sha256sum`/`getconf`はある、`shellcheck`はインストールされていない。シナリオテストはここでは動かせない。
 
-Upstream facts (ZSeven-W/openpencil v0.8.5, re-checked by this plan step on 2026-11-20):
+upstreamの事実（ZSeven-W/openpencil v0.8.5。2026-11-20に、このplanステップで再確認）:
 
-- Release base URL: `https://github.com/ZSeven-W/openpencil/releases/download/v0.8.5/`. Every release v0.8.0..v0.8.5 is a prerelease.
-- `SHA256SUMS.txt` lines are `<64 hex>  <name>`; the Linux tarball lines are:
+- ReleaseのベースURL: `https://github.com/ZSeven-W/openpencil/releases/download/v0.8.5/`。v0.8.0..v0.8.5のリリースはすべてprerelease。
+- `SHA256SUMS.txt`の行は`<64 hex>  <name>`。Linux用のtarballの行は次のとおり:
   - `47b6a85ae7508bc67c4508636fdb113679836d0be8d06ccea07c90217bffed29  op-cli-linux-aarch64.tar.gz`
   - `5bce59ac406048c08a4fd7f04a5f8761d0a29cfe0d3873743e916e642b4df5e4  op-cli-linux-x86_64.tar.gz`
   - `3ed57eab1239147ed861cd3f18b4df9fbe0544ae412fc763c41d4a1577c1be58  openpencil-desktop-linux-aarch64.tar.gz`
   - `0e554f611e6406d9819e35e204a640586cf656cb5b4ad051b0a31c2783046b24  openpencil-desktop-linux-x86_64.tar.gz`
-- Archive layout (from `tar -tzvf` of the aarch64 assets): `op-cli-linux-<arch>.tar.gz` holds `op` at the archive root. `openpencil-desktop-linux-<arch>.tar.gz` holds `openpencil-desktop`, `font-notices/NOTICE.txt`, `font-notices/OFL-Inter.txt`, `font-notices/OFL-NotoSansSC.txt`, `font-notices/OFL-PlusJakartaSans.txt` at the archive root. Entries are owned by `runner/runner`, so extract with `--no-same-owner`.
-- `op` usage text (from the binary): `op [--port N] <command> [options]` (global `--port`, default 3100, placed before the command), `op start --headless [--file path.op]` ("run the windowless file-backed MCP server (CI / display-less agents)"), `op stop`, `op status` ("check whether MCP HTTP is reachable"), `op [--port N] tools`. `op --version` prints `{"version":"0.8.5"}`. `op status` exits 0 whether or not a server runs and prints `{"running":true,...}` / `{"running":false}`.
-- Earlier container investigation (tascon-frontend bead tf-uwqi5.1) ran `op start --headless --file X.op --port 7391`, called tools, and stopped the server with `op stop`, which confirms the start command returns and the sequence works on glibc 2.39.
+- アーカイブの構成（aarch64のアセットの`tar -tzvf`による）: `op-cli-linux-<arch>.tar.gz`は、アーカイブのルートに`op`を持つ。`openpencil-desktop-linux-<arch>.tar.gz`は、アーカイブのルートに`openpencil-desktop`、`font-notices/NOTICE.txt`、`font-notices/OFL-Inter.txt`、`font-notices/OFL-NotoSansSC.txt`、`font-notices/OFL-PlusJakartaSans.txt`を持つ。エントリの所有者は`runner/runner`なので、`--no-same-owner`を付けて展開する。
+- `op`のusageの文面（バイナリによる）: `op [--port N] <command> [options]`（グローバルの`--port`、既定値3100、コマンドの前に置く）、`op start --headless [--file path.op]`（"run the windowless file-backed MCP server (CI / display-less agents)"）、`op stop`、`op status`（"check whether MCP HTTP is reachable"）、`op [--port N] tools`。`op --version`は`{"version":"0.8.5"}`を出力する。`op status`は、サーバーが動いているかどうかにかかわらず0で終了し、`{"running":true,...}` / `{"running":false}`を出力する。
+- 以前のコンテナでの調査（tascon-frontendのbead tf-uwqi5.1）では、`op start --headless --file X.op --port 7391`を実行し、toolを呼び出し、`op stop`でサーバーを止めた。これで、startコマンドが戻ってくることと、この手順がglibc 2.39で動くことを確認した。
 
 ## Proposed Implementation
 
-Work in the implementation worktree assigned by the workflow. All commits go to one feature branch. Use the repository Skill `git-spice-workflow` for every branch and commit operation (commit messages in English, with a body; `git-spice commit create --no-restack` while other changes remain in the tree).
+workflowが割り当てた実装用のworktreeで作業する。すべてのコミットを1つのfeatureブランチに載せる。ブランチとコミットの操作には、すべてリポジトリのSkill `git-spice-workflow`を使う（コミットメッセージは英語でbody付き。ほかの変更が作業ツリーに残っている間は`git-spice commit create --no-restack`）。
 
-### Task 1: Test scenario for the `openpencil` Feature
+### Task 1: `openpencil` Featureのテストシナリオ
 
-Write the CI scenario first. It is the acceptance target for Task 2 (REQ-012).
+CIのシナリオを先に書く。これがTask 2の受け入れの目標になる（REQ-012）。
 
 **Files:**
-- Create: `test/openpencil/scenarios.json`
-- Create: `test/openpencil/openpencil-test.sh` (mode 0755)
+- 作成: `test/openpencil/scenarios.json`
+- 作成: `test/openpencil/openpencil-test.sh`（mode 0755）
 
 **Acceptance criteria:**
-- `scenarios.json` has exactly one scenario, `openpencil-test`, matching REQ-012 byte-for-byte in content (`image` `mcr.microsoft.com/devcontainers/base:ubuntu`, `remoteUser` `vscode`, `features` `{ "openpencil": {} }`).
-- `openpencil-test.sh` sources `dev-container-features-test-lib`, makes one `check` call per REQ-012 item (1-4 and 5a-5d, eight calls), sets an EXIT `trap` that runs `op stop` ignoring its result, and ends with `reportResults`.
-- `bash -n` passes; git mode is 100755.
+- `scenarios.json`はちょうど1つのシナリオ`openpencil-test`を持ち、内容がREQ-012とバイト単位で一致する（`image`は`mcr.microsoft.com/devcontainers/base:ubuntu`、`remoteUser`は`vscode`、`features`は`{ "openpencil": {} }`）。
+- `openpencil-test.sh`は、`dev-container-features-test-lib`をsourceし、REQ-012の項目（1〜4と5a〜5d）ごとに1回、計8回`check`を呼び出し、結果を無視して`op stop`を実行するEXITの`trap`を設定し、`reportResults`で終わる。
+- `bash -n`が通る。gitのmodeは100755。
 
-- [ ] **Step 0: Confirm the branch**
+- [ ] **Step 0: ブランチを確認する**
 
-Run: `git -C <worktree> status -sb` and `git-spice ls --all`.
-Expected: the worktree is on a feature branch for this work. If it is on `main` or a detached HEAD, create the branch with the `git-spice-workflow` Skill rules (stack on the topmost unmerged branch shown by `git-spice ls --all`, `--no-commit`), for example:
+実行: `git -C <worktree> status -sb`と`git-spice ls --all`。
+期待する結果: worktreeが、この作業のfeatureブランチにある。`main`またはdetached HEADにある場合は、`git-spice-workflow` Skillのルールに従ってブランチを作る（`git-spice ls --all`が示す未マージの最上段のブランチに積む、`--no-commit`）。例:
 
 ```bash
 git-spice branch create feat/openpencil --no-commit
 ```
 
-- [ ] **Step 1: Write `test/openpencil/scenarios.json`**
+- [ ] **Step 1: `test/openpencil/scenarios.json`を書く**
 
 ```json
 {
@@ -130,9 +130,9 @@ git-spice branch create feat/openpencil --no-commit
 }
 ```
 
-- [ ] **Step 2: Write `test/openpencil/openpencil-test.sh`**
+- [ ] **Step 2: `test/openpencil/openpencil-test.sh`を書く**
 
-Indent with tabs. The scenario runs as `vscode` (the scenario's `remoteUser`), so the round trip runs as that user without `sudo`. `timeout 120` on `op start` turns an unexpected foreground server into a failed check instead of a hung CI job. The status check retries for up to 30 seconds because the server may answer a moment after `op start` returns; it accepts optional whitespace around the colon, which still requires the REQ-012 value `"running":true`.
+タブでインデントする。シナリオは`vscode`（シナリオの`remoteUser`）として動くので、往復も`sudo`なしでそのユーザーで動く。`op start`に付けた`timeout 120`は、サーバーが想定外にフォアグラウンドで動いたときに、CIのジョブが固まる代わりに確認を失敗させる。`op start`が戻ってからサーバーが応答するまでに少し間があり得るので、statusの確認は最大30秒間再試行する。この確認はコロンの前後の空白を許すが、それでもREQ-012の値`"running":true`を必須とする。
 
 ```bash
 #!/bin/bash
@@ -197,7 +197,7 @@ check "headless_stop" op stop
 reportResults
 ```
 
-- [ ] **Step 3: Make the script executable and check syntax**
+- [ ] **Step 3: スクリプトを実行可能にし、構文を確認する**
 
 ```bash
 chmod 0755 test/openpencil/openpencil-test.sh
@@ -205,24 +205,24 @@ bash -n test/openpencil/openpencil-test.sh && echo SYNTAX_OK
 jq -e '(keys == ["openpencil-test"]) and (.["openpencil-test"].image == "mcr.microsoft.com/devcontainers/base:ubuntu") and (.["openpencil-test"].remoteUser == "vscode") and (.["openpencil-test"].features == {"openpencil": {}})' test/openpencil/scenarios.json
 ```
 
-Expected: `SYNTAX_OK`, then `true`.
+期待する結果: `SYNTAX_OK`、続けて`true`。
 
-- [ ] **Step 4: Confirm the test is red (no Feature yet)**
+- [ ] **Step 4: テストが赤であることを確認する（Featureがまだ無い）**
 
-Run: `test -f src/openpencil/devcontainer-feature.json && echo FEATURE_EXISTS || echo FEATURE_MISSING`
-Expected: `FEATURE_MISSING`. The scenario cannot pass until Task 2 adds the Feature. (The scenario itself only runs in CI; there is no Docker in this dev container.)
+実行: `test -f src/openpencil/devcontainer-feature.json && echo FEATURE_EXISTS || echo FEATURE_MISSING`
+期待する結果: `FEATURE_MISSING`。Task 2がFeatureを足すまで、シナリオは通らない。（シナリオ自体はCIでだけ動く。このdev containerにはDockerが無い。）
 
-- [ ] **Step 5: Optional lint**
+- [ ] **Step 5: 任意のlint**
 
-If `shellcheck` is on PATH, run `shellcheck -S warning test/openpencil/openpencil-test.sh` and expect no output. If it is not installed (the case in this dev container), either install it into a throwaway venv in the system temp directory:
+`shellcheck`がPATHにあれば、`shellcheck -S warning test/openpencil/openpencil-test.sh`を実行し、何も出力されないことを確かめる。インストールされていなければ（このdev containerの場合）、システムの一時ディレクトリの使い捨てのvenvにインストールするか、
 
 ```bash
 t="$(mktemp -d)" && python3 -m venv "$t" && "$t/bin/pip" install -q shellcheck-py && "$t/bin/shellcheck" -S warning test/openpencil/openpencil-test.sh; rm -rf "$t"
 ```
 
-or record "shellcheck not installed" in the bead notes (REQ-013 requires it only when installed).
+beadのnotesに"shellcheck not installed"と記録する（REQ-013がこれを求めるのは、インストールされている場合だけ）。
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 6: コミットする**
 
 ```bash
 git add test/openpencil/scenarios.json test/openpencil/openpencil-test.sh
@@ -230,29 +230,29 @@ git ls-files -s test/openpencil/openpencil-test.sh   # expect mode 100755
 git-spice commit create --no-restack -m "test(openpencil): add a headless round-trip scenario" -m "Check the op version, the OPENPENCIL_DESKTOP_BIN path, shared libraries, font notices, and a headless start/status/tools/stop round trip on base:ubuntu (glibc 2.39)."
 ```
 
-(If the installed git-spice rejects a second `-m`, pass one message whose subject and body are separated by a blank line.)
+（インストールされているgit-spiceが2つ目の`-m`を受け付けない場合は、subjectとbodyを空行で区切った1つのメッセージを渡す。）
 
-### Task 2: Feature metadata and `install.sh`
+### Task 2: Featureのメタデータと`install.sh`
 
-Build the Feature: metadata (REQ-001, REQ-002) and the install script (REQ-002 to REQ-010). Prove each pre-download guard locally.
+Featureを作る。メタデータ（REQ-001、REQ-002）とインストールスクリプト（REQ-002〜REQ-010）。ダウンロード前の各ガードを手元で証明する。
 
 **Files:**
-- Create: `src/openpencil/devcontainer-feature.json`
-- Create: `src/openpencil/install.sh` (mode 0755)
-- Test: `test/openpencil/openpencil-test.sh` (from Task 1, runs in CI), plus the local guard runs in Step 6
+- 作成: `src/openpencil/devcontainer-feature.json`
+- 作成: `src/openpencil/install.sh`（mode 0755）
+- テスト: `test/openpencil/openpencil-test.sh`（Task 1で作ったもの。CIで動く）と、Step 6の手元でのガードの実行
 
 **Acceptance criteria:**
-- The JSON passes the Step 2 `jq` assertion.
-- `install.sh` order: version guard → root → `curl` → arch → glibc → existing-`op` guard → apt → download → both checksum checks → extract → install → `ldd` and version self-check → `Done!`. Nothing is downloaded, installed or deleted before the glibc and existing-`op` guards pass.
-- The only URL in the script is `https://github.com/ZSeven-W/openpencil/releases/download/v${VERSION}`.
-- Local runs in Step 6 print the expected messages and exit 1; the recorded output is pasted into the bead notes.
-- `sha256sum -c` of the four Linux assets prints four `OK` lines (Step 10).
+- JSONがStep 2の`jq`のアサーションを通る。
+- `install.sh`の順序: 版のガード → root → `curl` → アーキテクチャ → glibc → 既存の`op`のガード → apt → ダウンロード → 両方のチェックサムの確認 → 展開 → インストール → `ldd`と版の自己確認 → `Done!`。glibcと既存の`op`のガードを通るまで、何もダウンロードせず、インストールせず、削除しない。
+- スクリプトの中のURLは`https://github.com/ZSeven-W/openpencil/releases/download/v${VERSION}`だけ。
+- Step 6の手元での実行が、期待するメッセージを出力して1で終了する。記録した出力をbeadのnotesに貼る。
+- Linux用の4つのアセットの`sha256sum -c`が、`OK`の行を4つ出力する（Step 10）。
 
-Decision recorded for review: the existing-`op` guard (REQ-009) runs before the apt step. REQ-009 only requires "before any download"; design step 6 listed it after apt. Running it first means a conflicting `/usr/local/bin/op` fails the build with no package changes.
+レビューのために記録する決定: 既存の`op`のガード（REQ-009）は、aptのステップの前に動かす。REQ-009が求めているのは「ダウンロードの前」だけで、設計のステップ6ではaptの後に挙げられていた。先に動かすと、競合する`/usr/local/bin/op`があるときに、パッケージを何も変えずにビルドが失敗する。
 
-- [ ] **Step 1: Write the failing local guard check**
+- [ ] **Step 1: 失敗する手元のガードの確認を書く**
 
-Save this as `$(mktemp -d)/guard-check.sh` (system temp directory, not committed). It runs only paths that exit before any download or file change.
+次の内容を`$(mktemp -d)/guard-check.sh`として保存する（システムの一時ディレクトリ。コミットしない）。ダウンロードやファイルの変更の前に終了する経路だけを実行する。
 
 ```bash
 #!/usr/bin/env bash
@@ -284,7 +284,7 @@ fi
 exit "${fail}"
 ```
 
-- [ ] **Step 2: Write `src/openpencil/devcontainer-feature.json`**
+- [ ] **Step 2: `src/openpencil/devcontainer-feature.json`を書く**
 
 ```json
 {
@@ -311,7 +311,7 @@ exit "${fail}"
 }
 ```
 
-Check it:
+確認する:
 
 ```bash
 jq -e '.id == "openpencil" and .version == "1.0.0" and .name == "OpenPencil (ZSeven-W)"
@@ -324,16 +324,16 @@ jq -e '.id == "openpencil" and .version == "1.0.0" and .name == "OpenPencil (ZSe
   src/openpencil/devcontainer-feature.json
 ```
 
-Expected: `true`.
+期待する結果: `true`。
 
-- [ ] **Step 3: Run the guard check to verify it fails**
+- [ ] **Step 3: ガードの確認を実行し、失敗することを確かめる**
 
-Run: `bash <tmp>/guard-check.sh <worktree root>`
-Expected: every guard line prints `FAIL` (bash reports `No such file or directory` for `install.sh`), exit 1. `PASS no-side-effects` still prints.
+実行: `bash <tmp>/guard-check.sh <worktree root>`
+期待する結果: ガードの行がすべて`FAIL`を出力し（bashが`install.sh`について`No such file or directory`を報告する）、1で終了する。`PASS no-side-effects`は出力される。
 
-- [ ] **Step 4: Write `src/openpencil/install.sh`**
+- [ ] **Step 4: `src/openpencil/install.sh`を書く**
 
-Indent with tabs (the heredoc `<<-EOF` strips leading tabs only). Do not reference `_REMOTE_USER` (it is unset in the local guard runs and the script does not need it).
+タブでインデントする（ヒアドキュメントの`<<-EOF`が取り除くのは、行頭のタブだけ）。`_REMOTE_USER`は参照しない（手元でのガードの実行では設定されておらず、スクリプトにも必要ない）。
 
 ```bash
 #!/usr/bin/env bash
@@ -476,25 +476,25 @@ fi
 echo "Done!"
 ```
 
-Notes for the implementer:
-- `VERSION="${VERSION-0.8.5}"` (no colon) keeps an explicitly empty value empty, so REQ-002's "empty" case is rejected instead of silently defaulting.
-- The version error text contains `'latest' is not supported`, which the guard check matches for all three invalid inputs.
-- The REQ-006 message is printed without the `ERROR: ` prefix so it is exactly the REQ-006 sentence.
-- The checksum pipeline has no `pipefail`, and `sha256sum` is the last command, so a mismatch exits the script through `set -e`. Both archives are checked before the first `tar`.
+実装者への注記:
+- `VERSION="${VERSION-0.8.5}"`（コロン無し）は、明示的に空にした値を空のまま残す。そのため、REQ-002の「空」の場合は、黙って既定値になるのではなく拒否される。
+- 版のエラーの文面には`'latest' is not supported`が含まれ、ガードの確認は、無効な入力3つすべてでこれと照合する。
+- REQ-006のメッセージは、REQ-006の文とちょうど同じになるように、`ERROR: `の接頭辞を付けずに出力する。
+- チェックサムのパイプラインに`pipefail`は無いが、`sha256sum`が最後のコマンドなので、不一致があれば`set -e`によってスクリプトが終了する。最初の`tar`の前に、両方のアーカイブを確認する。
 
-- [ ] **Step 5: Make it executable and check syntax**
+- [ ] **Step 5: 実行可能にし、構文を確認する**
 
 ```bash
 chmod 0755 src/openpencil/install.sh
 bash -n src/openpencil/install.sh && echo SYNTAX_OK
 ```
 
-Expected: `SYNTAX_OK`.
+期待する結果: `SYNTAX_OK`。
 
-- [ ] **Step 6: Run the guard check to verify it passes**
+- [ ] **Step 6: ガードの確認を実行し、通ることを確かめる**
 
-Run: `bash <tmp>/guard-check.sh <worktree root>`
-Expected (exit 0):
+実行: `bash <tmp>/guard-check.sh <worktree root>`
+期待する結果（終了コード0）:
 
 ```
 PASS latest
@@ -506,32 +506,32 @@ PASS vprefix
 PASS no-side-effects
 ```
 
-Also run the REQ-013 manual check directly and paste its output into the bead notes:
+REQ-013の手作業での確認も直接実行し、出力をbeadのnotesに貼る:
 
 ```bash
 sudo env VERSION=0.8.5 bash src/openpencil/install.sh; echo "exit=$?"
 ```
 
-Expected: the red line `OpenPencil 0.8.5 requires glibc 2.39 or later (found: glibc 2.36). Use a base image such as Ubuntu 24.04 or Debian 13.` and `exit=1`, with no `apt-get` or `curl` output before it.
+期待する結果: 赤い行`OpenPencil 0.8.5 requires glibc 2.39 or later (found: glibc 2.36). Use a base image such as Ubuntu 24.04 or Debian 13.`と`exit=1`。その前に`apt-get`や`curl`の出力が無い。
 
-- [ ] **Step 7: Optional lint**
+- [ ] **Step 7: 任意のlint**
 
-Same as Task 1 Step 5, on `src/openpencil/install.sh`. Expect no warnings, or record "shellcheck not installed".
+Task 1 Step 5と同じことを`src/openpencil/install.sh`に行う。警告が無いことを確かめるか、"shellcheck not installed"と記録する。
 
-- [ ] **Step 8: Re-run the JSON check**
+- [ ] **Step 8: JSONの確認をもう一度実行する**
 
-Run the `jq -e` command from Step 2. Expected: `true`.
+Step 2の`jq -e`のコマンドを実行する。期待する結果: `true`。
 
-- [ ] **Step 9: Review source and order**
+- [ ] **Step 9: ダウンロード元と順序を見直す**
 
 ```bash
 grep -nE 'https?://' src/openpencil/install.sh
 grep -nE '^# |sha256sum -c|tar -xzf|apt-get update|readlink|getconf' src/openpencil/install.sh
 ```
 
-Expected: the only URL is `https://github.com/ZSeven-W/openpencil/releases/download/v${VERSION}`. Line numbers increase in this order: `getconf` → `readlink` (existing-`op` guard) → `apt-get update` → `sha256sum -c` → the two `tar -xzf` lines. No `api.github.com`, `openpencil.dev`, `brew` or `install-op.sh`.
+期待する結果: URLは`https://github.com/ZSeven-W/openpencil/releases/download/v${VERSION}`だけ。行番号は`getconf` → `readlink`（既存の`op`のガード） → `apt-get update` → `sha256sum -c` → 2つの`tar -xzf`の行の順に増える。`api.github.com`、`openpencil.dev`、`brew`、`install-op.sh`は無い。
 
-- [ ] **Step 10: Manually verify the Release assets (REQ-013)**
+- [ ] **Step 10: Releaseのアセットを手作業で検証する（REQ-013）**
 
 ```bash
 d="$(mktemp -d)" && cd "$d"
@@ -544,9 +544,9 @@ tar -tzf op-cli-linux-aarch64.tar.gz; tar -tzf openpencil-desktop-linux-aarch64.
 cd - > /dev/null; rm -rf "$d"
 ```
 
-Expected: four `: OK` lines; the listings show `op`, then `openpencil-desktop` and `font-notices/` entries at the archive root. Paste the `sha256sum -c` output into the bead notes. (About 165 MB of downloads.)
+期待する結果: `: OK`の行が4つ。一覧には、アーカイブのルートに`op`が、続けて`openpencil-desktop`と`font-notices/`のエントリが表示される。`sha256sum -c`の出力をbeadのnotesに貼る。（ダウンロードは約165 MB。）
 
-- [ ] **Step 11: Commit**
+- [ ] **Step 11: コミットする**
 
 ```bash
 git add src/openpencil/devcontainer-feature.json src/openpencil/install.sh
@@ -554,19 +554,19 @@ git ls-files -s src/openpencil/install.sh   # expect mode 100755
 git-spice commit create --no-restack -m "feat(openpencil): install op and openpencil-desktop from a pinned release" -m "Download op-cli and openpencil-desktop for the pinned ZSeven-W/openpencil version, verify both archives against the release SHA256SUMS.txt before unpacking, and install them under /usr/local/share/openpencil with an op symlink. Reject latest, glibc older than 2.39, and an existing non-OpenPencil op before any download."
 ```
 
-### Task 3: `NOTES.md` and the final change-set check
+### Task 3: `NOTES.md`と最終的な変更の範囲の確認
 
-Write the user notes that `release.yaml` merges into the generated README (REQ-011), then confirm the branch contains exactly the five REQ-013 files.
+`release.yaml`が生成するREADMEに取り込む、利用者向けのNOTESを書く（REQ-011）。その後、ブランチがREQ-013の5つのファイルだけを含むことを確かめる。
 
 **Files:**
-- Create: `src/openpencil/NOTES.md`
+- 作成: `src/openpencil/NOTES.md`
 
 **Acceptance criteria:**
-- `NOTES.md` has the six REQ-011 sections as `##` headings, in this order: Which OpenPencil, Requirements, Version, Headless use, Conflicts, Licenses.
-- No `src/openpencil/README.md` is committed.
-- The branch diff against `main` lists exactly the five files and no other path; this repository's `.devcontainer.json` is unchanged.
+- `NOTES.md`が、REQ-011の6つのセクションを`##`の見出しとして、Which OpenPencil、Requirements、Version、Headless use、Conflicts、Licensesの順に持つ。
+- `src/openpencil/README.md`をコミットしていない。
+- `main`に対するブランチのdiffが、ちょうど5つのファイルを列挙し、ほかのパスを含まない。このリポジトリの`.devcontainer.json`は変わっていない。
 
-- [ ] **Step 1: Write the failing content check**
+- [ ] **Step 1: 失敗する内容の確認を書く**
 
 ```bash
 check_notes() {
@@ -583,9 +583,9 @@ check_notes() {
 check_notes
 ```
 
-Run it now. Expected: `FAIL missing src/openpencil/NOTES.md`.
+ここで実行する。期待する結果: `FAIL missing src/openpencil/NOTES.md`。
 
-- [ ] **Step 2: Write `src/openpencil/NOTES.md`**
+- [ ] **Step 2: `src/openpencil/NOTES.md`を書く**
 
 ````markdown
 ## Which OpenPencil
@@ -624,18 +624,18 @@ The install fails if another `/usr/local/bin/op` (for example the 1Password CLI)
 The font notices shipped with `openpencil-desktop` are kept in `/usr/local/share/openpencil/font-notices/`.
 ````
 
-- [ ] **Step 3: Run the content check to verify it passes**
+- [ ] **Step 3: 内容の確認を実行し、通ることを確かめる**
 
-Run `check_notes` again. Expected: `PASS`.
+`check_notes`をもう一度実行する。期待する結果: `PASS`。
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 4: コミットする**
 
 ```bash
 git add src/openpencil/NOTES.md
 git-spice commit create --no-restack -m "docs(openpencil): add notes on identity, requirements and headless use" -m "Explain which OpenPencil this is, the glibc 2.39 requirement, the pinned prerelease version, headless commands, the op name conflict, and where the font notices are kept. release.yaml merges these notes into the generated README."
 ```
 
-- [ ] **Step 5: Check the final change set (REQ-013)**
+- [ ] **Step 5: 最終的な変更の範囲を確認する（REQ-013）**
 
 ```bash
 git diff --name-status main...HEAD
@@ -647,7 +647,7 @@ bash -n src/openpencil/install.sh && bash -n test/openpencil/openpencil-test.sh 
 git status --porcelain
 ```
 
-Expected:
+期待する結果:
 
 ```
 A	src/openpencil/NOTES.md
@@ -663,50 +663,50 @@ JSON_OK
 SYNTAX_OK
 ```
 
-and an empty `git status --porcelain`. If the branch is stacked on another unmerged branch, compare against that parent branch instead of `main` and expect the same five lines. Record the outputs of Task 2 Steps 6 and 10 and of this step in the bead notes so the summarize and review stages can cite them.
+さらに、`git status --porcelain`の出力が空であること。ブランチが別の未マージのブランチに積まれている場合は、`main`の代わりにその親ブランチと比べ、同じ5行になることを確かめる。summarizeとreviewのステージが引用できるように、Task 2のStep 6とStep 10、およびこのステップの出力をbeadのnotesに記録する。
 
 ## Non-Goals
 
-- Publishing the Feature to GHCR (`release.yaml` is manual and run by a human).
-- Opening or merging the PR inside these tasks; the workflow's publish/finalize lifecycle does that.
-- Any change to tascon-frontend (request items 2 and 3).
-- Registering OpenPencil as an MCP server or skill (`op install`), and any `entrypoint` or lifecycle command.
-- Support for glibc older than 2.39 (no shim, no source build), non-glibc bases, or architectures other than x86_64/aarch64.
-- The GUI or live editor, `op start --web`, the `.deb`/AppImage packages, the VS Code extension and the AI features.
-- An option to skip `openpencil-desktop`.
-- Hard-coded expected SHA256 values in `install.sh` (design Approach B; requirements Q1 answered "no").
-- Adding the Feature to this repository's `.devcontainer.json`, or committing `src/openpencil/README.md`.
-- A scenario for the glibc-too-old path (the test library has no expected-failure scenario; Task 2 Step 6 covers it by hand).
+- FeatureのGHCRへの公開（`release.yaml`は手動で、人間が実行する）。
+- これらのTaskの中でPRを開くことやマージすること。workflowのpublish/finalizeのライフサイクルが行う。
+- tascon-frontendの変更（依頼の項目2と3）。
+- MCPサーバーまたはskillとしてのOpenPencilの登録（`op install`）と、`entrypoint`やライフサイクルコマンド。
+- 2.39より古いglibc（shimもソースからのビルドも行わない）、glibc以外のベース、x86_64/aarch64以外のアーキテクチャへの対応。
+- GUIやライブエディター、`op start --web`、`.deb`/AppImageのパッケージ、VS Codeの拡張機能、AI機能。
+- `openpencil-desktop`を省くオプション。
+- 期待するSHA256の値を`install.sh`に直接書き込むこと（設計のApproach B。要件のQ1の答えは「しない」）。
+- このリポジトリの`.devcontainer.json`へのFeatureの追加や、`src/openpencil/README.md`のコミット。
+- glibcが古すぎる場合の経路のシナリオ（テストライブラリに、失敗を期待するシナリオの仕組みが無い。Task 2 Step 6が手作業で確認する）。
 
 ## Validation and Acceptance
 
-Local (in the implementation worktree, recorded in bead notes):
+手元（実装用のworktreeで行い、beadのnotesに記録する）:
 
-| Check | Where | Expected |
+| 確認 | 場所 | 期待する結果 |
 |-------|-------|----------|
-| `bash -n` on both scripts | Task 1 Step 3, Task 2 Step 5, Task 3 Step 5 | `SYNTAX_OK` |
-| `shellcheck -S warning` on both scripts, when available | Task 1 Step 5, Task 2 Step 7 | no warnings, or "not installed" recorded |
-| `jq` on both JSON files, with content assertions | Task 1 Step 3, Task 2 Steps 2/8, Task 3 Step 5 | `true` / `JSON_OK` |
-| Pre-download guards (`latest`, `0.8`, empty, non-root, glibc 2.36, `v0.8.5`) and no side effects | Task 2 Step 6 | seven `PASS` lines |
-| Manual glibc-guard run as root (REQ-013) | Task 2 Step 6 | REQ-006 message, `exit=1`, no apt/curl output |
-| Download source and step order | Task 2 Step 9 | single ZSeven-W URL; guard → apt → verify → extract order |
-| Manual `sha256sum -c` of the four Linux assets | Task 2 Step 10 | four `OK` lines |
-| `NOTES.md` sections and content | Task 3 Step 3 | `PASS` |
-| Change set is exactly the five files, modes 100755, no README, `.devcontainer.json` unchanged | Task 3 Step 5 | listed output, clean tree |
+| 両方のスクリプトの`bash -n` | Task 1 Step 3、Task 2 Step 5、Task 3 Step 5 | `SYNTAX_OK` |
+| 使える場合は、両方のスクリプトの`shellcheck -S warning` | Task 1 Step 5、Task 2 Step 7 | 警告が無い、または"not installed"を記録 |
+| 両方のJSONファイルの`jq`（内容のアサーション付き） | Task 1 Step 3、Task 2 Step 2/8、Task 3 Step 5 | `true` / `JSON_OK` |
+| ダウンロード前のガード（`latest`、`0.8`、空、root以外、glibc 2.36、`v0.8.5`）と、副作用が無いこと | Task 2 Step 6 | `PASS`の行が7つ |
+| rootでのglibcのガードの手作業での実行（REQ-013） | Task 2 Step 6 | REQ-006のメッセージ、`exit=1`、apt/curlの出力が無い |
+| ダウンロード元とステップの順序 | Task 2 Step 9 | ZSeven-WのURLが1つだけ。ガード → apt → 検証 → 展開の順 |
+| Linux用の4つのアセットの手作業での`sha256sum -c` | Task 2 Step 10 | `OK`の行が4つ |
+| `NOTES.md`のセクションと内容 | Task 3 Step 3 | `PASS` |
+| 変更がちょうど5つのファイルで、modeが100755、READMEが無く、`.devcontainer.json`が変わっていない | Task 3 Step 5 | 列挙した出力、クリーンな作業ツリー |
 
-CI (after the publish lifecycle opens the PR; acceptance evidence for REQ-012 and AC-5/AC-8):
+CI（publishのライフサイクルがPRを開いた後。REQ-012とAC-5/AC-8の受け入れの証拠）:
 
-- `test-scenarios (openpencil)`: the build log shows `Installed: {"version":"0.8.5"}` and `Done!`, and all eight `check` calls pass (`op_version`, `desktop_bin_env`, `no_missing_libraries`, `font_notices`, `headless_start`, `headless_status_running`, `headless_tools`, `headless_stop`).
-- `validate.yml` accepts `src/openpencil/devcontainer-feature.json`.
-- `all-tests` passes; the PR title is `feat(openpencil): ...` (semantic PR title check) with English title and body (PR language check).
+- `test-scenarios (openpencil)`: ビルドログに`Installed: {"version":"0.8.5"}`と`Done!`があり、8回の`check`の呼び出し（`op_version`、`desktop_bin_env`、`no_missing_libraries`、`font_notices`、`headless_start`、`headless_status_running`、`headless_tools`、`headless_stop`）がすべて通る。
+- `validate.yml`が`src/openpencil/devcontainer-feature.json`を受け入れる。
+- `all-tests`が通る。PRのタイトルは`feat(openpencil): ...`（semantic PR titleのチェック）で、タイトルと本文は英語（PRの言語のチェック）。
 
-Risks and fallbacks (unresolved ambiguity recorded here, per headless mode):
+リスクと代替策（headlessモードの決まりに従い、解消していない曖昧さをここに記録する）:
 
-- `op start --headless` might not create a missing `--file` target. The earlier investigation wrote to a `.op` file but did not record whether it existed first. If `headless_start` fails in CI with a missing-file error, change the test so the file is created by OpenPencil itself (for example run `op start --headless` without `--file`, matching NOTES usage otherwise) and record the change; REQ-012 step a is the only line affected.
-- `op stop` without `--port` might not find a server started on a non-default port. If `headless_stop` fails, use `op --port "${port}" stop` in both the check and the trap, and record it as a deviation from REQ-012 step d's literal command.
-- Port 7391 might be taken in the CI container (requirements Q2). REQ-012 allows another fixed port; change only `port=` in the test.
-- `op start --headless` might run in the foreground. `timeout 120` turns that into a failed `headless_start` check rather than a hung job; the fix would then be to start it in the background (`op ... start --headless ... &`) and keep the status retry loop.
-- The CI runner is x86_64, so CI exercises only the x86_64 assets. The aarch64 path is covered by the manual checksum and archive listing in Task 2 Step 10 and by the shared code path.
+- `op start --headless`は、`--file`に指定したファイルが無いときに、それを作らないかもしれない。以前の調査では`.op`ファイルに書き込んだが、そのファイルが先に存在したかどうかは記録していない。CIで`headless_start`がファイルが無いというエラーで失敗したら、OpenPencil自身がファイルを作るようにテストを変え（例: `--file`なしで`op start --headless`を実行し、ほかはNOTESの使い方に合わせる）、変更を記録する。影響するのはREQ-012のaの行だけ。
+- `--port`を付けない`op stop`は、既定以外のポートで起動したサーバーを見つけられないかもしれない。`headless_stop`が失敗したら、確認とtrapの両方で`op --port "${port}" stop`を使い、REQ-012のdに書かれたコマンドからの逸脱として記録する。
+- CIのコンテナでポート7391が使われているかもしれない（要件のQ2）。REQ-012は別の固定ポートを許している。テストの`port=`だけを変える。
+- `op start --headless`はフォアグラウンドで動くかもしれない。`timeout 120`により、その場合はジョブが固まらず`headless_start`の確認が失敗する。そのときの修正は、バックグラウンドで起動し（`op ... start --headless ... &`）、statusの再試行のループを残すこと。
+- CIのrunnerはx86_64なので、CIが試すのはx86_64のアセットだけ。aarch64の経路は、Task 2 Step 10の手作業でのチェックサムとアーカイブの一覧の確認と、共通のコードの経路で補う。
 
 ## Decision Log
 

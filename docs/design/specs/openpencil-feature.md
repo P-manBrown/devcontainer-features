@@ -1,119 +1,119 @@
-# openpencil-feature specification
+# openpencil-feature 仕様
 
 ## Approved requirements
 
 ## Requirements: `openpencil` dev container Feature
 
-- Workflow root: df-d38if (`superpowers-build`). Request: gc-gsid part 1 (bead df-mu87x).
-- Source design (approved, autonomous, lane df-m9j7e): `/workspaces/devcontainer-features/.gc-artifacts/openpencil-feature/brainstorming/design.md`
-- Design approval summary: `/workspaces/devcontainer-features/.gc-artifacts/openpencil-feature/brainstorming/design-approval.md`
-- Spec mirror: none. This lane runs in the main checkout without its own worktree, and the main checkout belongs to the human, so no copy was written under `docs/superpowers/specs/`. This file is the only copy.
-- Written: 2026-11-20, write-requirements-spec lane df-x2kl2, iteration 1, attempt 1.
+- Workflow root: df-d38if（`superpowers-build`）。依頼: gc-gsidのパート1（bead df-mu87x）。
+- 元の設計（承認済み、自律、lane df-m9j7e）: `/workspaces/devcontainer-features/.gc-artifacts/openpencil-feature/brainstorming/design.md`
+- 設計の承認の要約: `/workspaces/devcontainer-features/.gc-artifacts/openpencil-feature/brainstorming/design-approval.md`
+- specの写し: なし。このlaneは専用のworktreeを持たずにmain checkoutで動き、main checkoutは人間のものなので、`docs/superpowers/specs/`の下に写しを書いていない。このファイルが唯一の写しである。
+- 作成: 2026-11-20、write-requirements-spec lane df-x2kl2、iteration 1、attempt 1。
 
 ### Problem Statement
 
-The human decided to adopt OpenPencil from ZSeven-W/openpencil (https://github.com/ZSeven-W/openpencil). openpencil.dev (Danila Poyarkov) is a different project with the same name and must not be used. Request item 1:
+人間が、ZSeven-W/openpencil（https://github.com/ZSeven-W/openpencil）のOpenPencilを採用すると決めた。openpencil.dev（Danila Poyarkov）は同じ名前の別のプロジェクトで、使ってはならない。依頼の項目1:
 
 > devcontainer-features に、ZSeven-W/openpencil の op CLI と、ヘッドレスで動かすための openpencil-desktop（Linux 版）を入れる Feature を作る。配布物は ZSeven-W/openpencil の GitHub Releases から取り、SHA256 で確かめる。最新は v0.8.5 で prerelease なので、版を固定する。
 
-This repository has no Feature for it. Without one, every dev container that wants headless OpenPencil has to download, verify and place two binaries by hand. tascon-frontend (request item 2, bead tf-n64tm) waits on this Feature.
+このリポジトリには、そのためのFeatureが無い。Featureが無いと、ヘッドレスのOpenPencilを使いたいdev containerごとに、2つのバイナリを手作業でダウンロードし、検証し、配置しなければならない。tascon-frontend（依頼の項目2、bead tf-n64tm）がこのFeatureを待っている。
 
-Facts that shape the solution (checked against the live v0.8.5 Release and source on 2026-11-20):
+解決策を左右する事実（2026-11-20に、公開中のv0.8.5のReleaseとソースで確認）:
 
-- Every upstream release from v0.8.0 to v0.8.5 is a prerelease, so `GET /releases/latest` returns no release.
-- Linux assets: `op-cli-linux-{x86_64,aarch64}.tar.gz` (contains `op`) and `openpencil-desktop-linux-{x86_64,aarch64}.tar.gz` (contains `openpencil-desktop` and `font-notices/`). `SHA256SUMS.txt` lists every asset as `<64 hex>  <name>`.
-- Both binaries need GLIBC_2.39. `openpencil-desktop` also links libz, libstdc++, libfontconfig and libfreetype.
-- `op` finds the desktop binary through `OPENPENCIL_DESKTOP_BIN` first, then next to its own executable.
-- `op --version` prints `{"version":"0.8.5"}`. `op start --headless [--file X.op]`, `op status`, `op tools` and `op stop` exist. `--port N` is a global flag (default 3100). When `--port` is given, `op status` and `op tools` use that port directly instead of discovery.
-- `op status` exits 0 whether or not a server is running. It prints `{"running":true,...}` when the OpenPencil server answers and `{"running":false}` otherwise.
-- The 1Password CLI also installs a binary named `op`.
+- upstreamのv0.8.0からv0.8.5までのリリースはすべてprereleaseなので、`GET /releases/latest`はリリースを返さない。
+- Linux用のアセット: `op-cli-linux-{x86_64,aarch64}.tar.gz`（`op`を含む）と`openpencil-desktop-linux-{x86_64,aarch64}.tar.gz`（`openpencil-desktop`と`font-notices/`を含む）。`SHA256SUMS.txt`は、すべてのアセットを`<64 hex>  <name>`の形で列挙する。
+- どちらのバイナリもGLIBC_2.39を必要とする。`openpencil-desktop`は、libz、libstdc++、libfontconfig、libfreetypeにもリンクしている。
+- `op`は、デスクトップのバイナリをまず`OPENPENCIL_DESKTOP_BIN`で探し、次に自分の実行ファイルの隣で探す。
+- `op --version`は`{"version":"0.8.5"}`を出力する。`op start --headless [--file X.op]`、`op status`、`op tools`、`op stop`がある。`--port N`はグローバルのフラグ（既定値3100）。`--port`を渡すと、`op status`と`op tools`は、検出を行わずにそのポートを直接使う。
+- `op status`は、サーバーが動いているかどうかにかかわらず0で終了する。OpenPencilのサーバーが応答すれば`{"running":true,...}`を、それ以外は`{"running":false}`を出力する。
+- 1Password CLIも`op`という名前のバイナリをインストールする。
 
 ### W6H
 
-| Question | Answer |
+| 問い | 答え |
 |----------|--------|
-| Who | Developers and AI agents in dev containers that need headless OpenPencil, first tascon-frontend. The maintainer of this repository reviews and merges. |
-| What | A new Feature `openpencil` (`src/openpencil/`) and its test scenario (`test/openpencil/`). It installs `op` and `openpencil-desktop` from the ZSeven-W/openpencil v0.8.5 Release. |
-| When | During dev container image build. The scenario test runs in CI on the PR. |
-| Where | Container paths `/usr/local/share/openpencil/` and `/usr/local/bin/op`. Downloads only from `https://github.com/ZSeven-W/openpencil/releases/download/v<version>/`. |
-| Why | The request asks for a Feature with SHA256 checking and a pinned version, so that `op start --headless` works in a container without manual steps. |
-| Which | ZSeven-W/openpencil only. Linux x86_64 and aarch64 only. Bases with glibc 2.39 or later only (for example Ubuntu 24.04, Debian 13). |
-| How | Approach A from the design: a `version` option with default `0.8.5`, each archive checked with `sha256sum -c` against the same Release's `SHA256SUMS.txt`, following the install pattern of `git-spice`, `rtk` and `codebase-memory-mcp`. |
+| Who | ヘッドレスのOpenPencilを必要とするdev containerの開発者とAIエージェント。最初はtascon-frontend。このリポジトリのメンテナーがレビューしてマージする。 |
+| What | 新しいFeature `openpencil`（`src/openpencil/`）と、そのテストシナリオ（`test/openpencil/`）。ZSeven-W/openpencil v0.8.5のReleaseから`op`と`openpencil-desktop`をインストールする。 |
+| When | dev containerのイメージのビルド時。シナリオテストはPRのCIで動く。 |
+| Where | コンテナ内のパス`/usr/local/share/openpencil/`と`/usr/local/bin/op`。ダウンロード元は`https://github.com/ZSeven-W/openpencil/releases/download/v<version>/`だけ。 |
+| Why | 依頼が、SHA256の確認と版の固定を備えたFeatureを求めている。これにより、コンテナ内で手作業なしに`op start --headless`が動く。 |
+| Which | ZSeven-W/openpencilだけ。Linuxのx86_64とaarch64だけ。glibc 2.39以降のベース（例: Ubuntu 24.04、Debian 13）だけ。 |
+| How | 設計のApproach A: 既定値が`0.8.5`の`version`オプションを持ち、各アーカイブを同じReleaseの`SHA256SUMS.txt`と`sha256sum -c`で照合する。インストールの形は`git-spice`、`rtk`、`codebase-memory-mcp`に合わせる。 |
 
 ### User Stories
 
-- US-1: As a developer, I add `"ghcr.io/P-manBrown/devcontainer-features/openpencil": {}` to a glibc 2.39+ dev container, and after the build `op start --headless --file design.op` starts a headless MCP server with no further setup.
-- US-2: As a developer on an older base (for example Debian 12, glibc 2.36), the build fails early with a message that names the glibc I have and the version I need, instead of failing later with a missing-symbol error.
-- US-3: As a security-minded maintainer, I know every installed binary came from the ZSeven-W/openpencil Release and matched that Release's SHA256 list before it was unpacked.
-- US-4: As a user who already has the 1Password CLI `op`, the Feature does not silently replace it.
-- US-5: As a maintainer, moving to a newer upstream release means changing the option default and bumping the Feature version, nothing more.
+- US-1: 開発者として、glibc 2.39以降のdev containerに`"ghcr.io/P-manBrown/devcontainer-features/openpencil": {}`を足すと、ビルド後は追加の設定なしに、`op start --headless --file design.op`でヘッドレスのMCPサーバーが起動する。
+- US-2: 古いベース（例: Debian 12、glibc 2.36）を使う開発者として、後からシンボル不足のエラーで失敗するのではなく、今のglibcの版と必要な版を示すメッセージとともに、ビルドが早い段階で失敗する。
+- US-3: セキュリティを重視するメンテナーとして、インストールされたバイナリがすべてZSeven-W/openpencilのReleaseから来たもので、展開前にそのReleaseのSHA256の一覧と一致したことが分かる。
+- US-4: すでに1Password CLIの`op`を持つ利用者として、Featureがそれを黙って置き換えることはない。
+- US-5: メンテナーとして、upstreamの新しいリリースに移るときは、オプションの既定値を変えてFeatureのバージョンを上げるだけで済む。
 
 ### Technical Stories
 
-- TS-1: `src/openpencil/devcontainer-feature.json` declares id, version, option and `containerEnv` (REQ-001, REQ-002).
-- TS-2: `src/openpencil/install.sh` validates input and the environment before any download (REQ-002, REQ-005, REQ-006, REQ-009).
-- TS-3: `install.sh` installs runtime libraries, downloads, verifies, unpacks and places the files, then checks itself (REQ-003, REQ-004, REQ-007, REQ-008, REQ-010).
-- TS-4: `src/openpencil/NOTES.md` documents identity, requirements, version policy, headless use, conflicts and licences (REQ-011).
-- TS-5: `test/openpencil/scenarios.json` and `test/openpencil/openpencil-test.sh` prove the install and a headless round trip in CI (REQ-012).
-- TS-6: The change ships as one PR against `main` through the `git-spice-workflow` Skill (REQ-013).
+- TS-1: `src/openpencil/devcontainer-feature.json`が、id、version、オプション、`containerEnv`を宣言する（REQ-001、REQ-002）。
+- TS-2: `src/openpencil/install.sh`が、ダウンロードの前に入力と環境を検証する（REQ-002、REQ-005、REQ-006、REQ-009）。
+- TS-3: `install.sh`が、ランタイムライブラリをインストールし、ファイルをダウンロード、検証、展開、配置してから、自己確認をする（REQ-003、REQ-004、REQ-007、REQ-008、REQ-010）。
+- TS-4: `src/openpencil/NOTES.md`が、どのOpenPencilか、要件、版の方針、ヘッドレスでの使い方、競合、ライセンスを説明する（REQ-011）。
+- TS-5: `test/openpencil/scenarios.json`と`test/openpencil/openpencil-test.sh`が、インストールとヘッドレスの往復をCIで証明する（REQ-012）。
+- TS-6: 変更は、`git-spice-workflow` Skillを通して`main`への1つのPRとして届ける（REQ-013）。
 
 ### Behavior Requirements
 
-Requirement IDs come from the approved design. Each one is a rule the implementation must satisfy.
+要件のIDは承認済みの設計に由来する。それぞれが、実装が満たさなければならない規則である。
 
-#### REQ-001 Feature metadata
+#### REQ-001 Featureのメタデータ
 
-`src/openpencil/devcontainer-feature.json` contains:
-- `id: "openpencil"`, `version: "1.0.0"`, `name: "OpenPencil (ZSeven-W)"`.
-- `description` stating that it installs the ZSeven-W/openpencil `op` CLI and the headless `openpencil-desktop` binary from GitHub Releases, that glibc 2.39+ is required, and that it is not openpencil.dev.
-- `documentationURL` `https://github.com/P-manBrown/devcontainer-features/tree/main/src/openpencil` and `licenseURL` `https://github.com/P-manBrown/devcontainer-features/blob/main/LICENSE`, in the same form as the other Features.
-- `containerEnv`: `{"OPENPENCIL_DESKTOP_BIN": "/usr/local/share/openpencil/openpencil-desktop"}`.
-- `installsAfter`: `["ghcr.io/devcontainers/features/common-utils"]`.
-- No `entrypoint`, `mounts`, `postCreateCommand`, `postStartCommand` or other lifecycle command.
+`src/openpencil/devcontainer-feature.json`は次を含む。
+- `id: "openpencil"`、`version: "1.0.0"`、`name: "OpenPencil (ZSeven-W)"`。
+- `description`。ZSeven-W/openpencilの`op` CLIとヘッドレスの`openpencil-desktop`バイナリをGitHub Releasesからインストールすること、glibc 2.39以降が必要なこと、openpencil.devではないことを書く。
+- `documentationURL`は`https://github.com/P-manBrown/devcontainer-features/tree/main/src/openpencil`、`licenseURL`は`https://github.com/P-manBrown/devcontainer-features/blob/main/LICENSE`。ほかのFeatureと同じ形にする。
+- `containerEnv`: `{"OPENPENCIL_DESKTOP_BIN": "/usr/local/share/openpencil/openpencil-desktop"}`。
+- `installsAfter`: `["ghcr.io/devcontainers/features/common-utils"]`。
+- `entrypoint`、`mounts`、`postCreateCommand`、`postStartCommand`、その他のライフサイクルコマンドは置かない。
 
-#### REQ-002 Pinned version option
+#### REQ-002 固定した版のオプション
 
-- `options.version`: `type: "string"`, `default: "0.8.5"`, `proposals: ["0.8.5"]`, description `Exact ZSeven-W/openpencil release version (e.g. '0.8.5'). 'latest' is not supported: upstream publishes only prereleases.`
-- `install.sh` reads `VERSION` (default `0.8.5` when unset) and removes one leading `v`.
-- If the result is `latest`, empty, or does not match the extended regex `^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$`, the script exits non-zero before any download. The message says that upstream ships only prereleases and an exact version such as `0.8.5` is required.
+- `options.version`: `type: "string"`、`default: "0.8.5"`、`proposals: ["0.8.5"]`、descriptionは`Exact ZSeven-W/openpencil release version (e.g. '0.8.5'). 'latest' is not supported: upstream publishes only prereleases.`
+- `install.sh`は`VERSION`（未設定なら既定値`0.8.5`）を読み、先頭の`v`を1つ取り除く。
+- 結果が`latest`か空である場合、または拡張正規表現`^[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$`に一致しない場合、スクリプトはダウンロードの前に0以外で終了する。メッセージには、upstreamがprereleaseしか出しておらず、`0.8.5`のような正確な版が必要なことを書く。
 
-#### REQ-003 Download source
+#### REQ-003 ダウンロード元
 
-- The only download base URL is `https://github.com/ZSeven-W/openpencil/releases/download/v${VERSION}/`.
-- The script downloads exactly three files from it: `op-cli-linux-${arch}.tar.gz`, `openpencil-desktop-linux-${arch}.tar.gz` and `SHA256SUMS.txt`, with `curl -fsSL` (so an HTTP error such as 404 fails the build).
-- Files go into `tmp_dir="$(mktemp -d)"`, removed by `trap 'rm -rf "${tmp_dir}"' EXIT`.
-- No request goes to openpencil.dev, the Homebrew `openpencil` cask, upstream `install-op.sh`, or the GitHub API.
+- ダウンロードのベースURLは`https://github.com/ZSeven-W/openpencil/releases/download/v${VERSION}/`だけ。
+- スクリプトは、そこからちょうど3つのファイル`op-cli-linux-${arch}.tar.gz`、`openpencil-desktop-linux-${arch}.tar.gz`、`SHA256SUMS.txt`を`curl -fsSL`でダウンロードする（404などのHTTPエラーでビルドが失敗するように）。
+- ファイルは`tmp_dir="$(mktemp -d)"`に置き、`trap 'rm -rf "${tmp_dir}"' EXIT`で削除する。
+- openpencil.dev、Homebrewの`openpencil` cask、upstreamの`install-op.sh`、GitHub APIにはリクエストを送らない。
 
-#### REQ-004 SHA256 verification before unpacking
+#### REQ-004 展開前のSHA256の検証
 
-- For each of the two archives, the script takes its line from `SHA256SUMS.txt` with `grep -E "^[[:xdigit:]]{64}[[:space:]]+\*?${asset//./\\.}$"`.
-- If no line matches, it exits non-zero with `Checksum not found for <asset>`.
-- Otherwise it pipes that line to `(cd "${tmp_dir}" && sha256sum -c -)`. A mismatch exits non-zero.
-- Neither archive is unpacked until both checks have passed.
+- 2つのアーカイブのそれぞれについて、スクリプトは`SHA256SUMS.txt`から該当する行を`grep -E "^[[:xdigit:]]{64}[[:space:]]+\*?${asset//./\\.}$"`で取り出す。
+- 一致する行が無ければ、`Checksum not found for <asset>`を出して0以外で終了する。
+- あれば、その行を`(cd "${tmp_dir}" && sha256sum -c -)`にパイプで渡す。一致しなければ0以外で終了する。
+- 両方の確認が通るまで、どちらのアーカイブも展開しない。
 
-#### REQ-005 Preconditions
+#### REQ-005 前提条件
 
-In this order, before any download:
-- The script runs as root. Otherwise it exits with the same message block the other Features use.
-- `curl` is on PATH. Otherwise it exits with an error naming `curl`.
-- `uname -m` maps `x86_64` to `x86_64`, and `aarch64` or `arm64` to `aarch64`. Any other value exits with an error naming the value.
+ダウンロードの前に、次の順で確認する。
+- スクリプトがrootで動いていること。そうでなければ、ほかのFeatureと同じメッセージのブロックを出して終了する。
+- `curl`がPATHにあること。無ければ、`curl`の名前を挙げたエラーで終了する。
+- `uname -m`の値を対応付ける。`x86_64`は`x86_64`に、`aarch64`と`arm64`は`aarch64`にする。ほかの値なら、その値を挙げたエラーで終了する。
 
-#### REQ-006 glibc guard
+#### REQ-006 glibcのガード
 
-- Before any download (and before the apt step), the script runs `getconf GNU_LIBC_VERSION`.
-- If the command fails, or its output does not start with `glibc ` (for example musl/Alpine), or the version is lower than `2.39` (compared with `sort -V`), the script exits non-zero with: `OpenPencil <version> requires glibc 2.39 or later (found: <found value or "unknown">). Use a base image such as Ubuntu 24.04 or Debian 13.`
+- ダウンロードの前（aptのステップよりも前）に、スクリプトは`getconf GNU_LIBC_VERSION`を実行する。
+- コマンドが失敗した場合、出力が`glibc `で始まらない場合（例: musl/Alpine）、または版が`2.39`より低い場合（`sort -V`で比較）、スクリプトは次のメッセージを出して0以外で終了する: `OpenPencil <version> requires glibc 2.39 or later (found: <found value or "unknown">). Use a base image such as Ubuntu 24.04 or Debian 13.`
 
-#### REQ-007 Runtime libraries
+#### REQ-007 ランタイムライブラリ
 
-- If `apt-get` is on PATH, the script runs `apt-get update`, then `apt-get install -y --no-install-recommends libfontconfig1 libfreetype6 zlib1g libstdc++6 ca-certificates`, then `rm -rf /var/lib/apt/lists/*`.
-- If `apt-get` is not on PATH, the script skips this step. REQ-010 then catches any missing library.
+- `apt-get`がPATHにあれば、スクリプトは`apt-get update`、`apt-get install -y --no-install-recommends libfontconfig1 libfreetype6 zlib1g libstdc++6 ca-certificates`、`rm -rf /var/lib/apt/lists/*`の順に実行する。
+- `apt-get`がPATHに無ければ、このステップを飛ばす。その場合、足りないライブラリはREQ-010が検出する。
 
-#### REQ-008 Install layout and environment
+#### REQ-008 インストール後の配置と環境変数
 
-- The script unpacks both archives into `${tmp_dir}/extract`. If `op` or `openpencil-desktop` is not found where the archive puts it, the script exits non-zero naming the missing file.
-- It removes `/usr/local/share/openpencil/` if present, then creates it again, so a rebuild with another version leaves no old files.
-- It installs `op` and `openpencil-desktop` there with `install -m 0755`, copies the archive's `font-notices/` directory there unchanged, and runs `ln -sfn /usr/local/share/openpencil/op /usr/local/bin/op`.
-- Resulting layout:
+- スクリプトは両方のアーカイブを`${tmp_dir}/extract`に展開する。アーカイブが置くはずの場所に`op`か`openpencil-desktop`が無ければ、足りないファイルの名前を挙げて0以外で終了する。
+- `/usr/local/share/openpencil/`があれば削除してから作り直す。別の版で再ビルドしたときに古いファイルが残らないようにするため。
+- `op`と`openpencil-desktop`を`install -m 0755`でそこにインストールし、アーカイブの`font-notices/`ディレクトリをそのままそこにコピーし、`ln -sfn /usr/local/share/openpencil/op /usr/local/bin/op`を実行する。
+- 結果の配置:
 
 ```
 /usr/local/bin/op -> /usr/local/share/openpencil/op
@@ -123,32 +123,32 @@ In this order, before any download:
 OPENPENCIL_DESKTOP_BIN=/usr/local/share/openpencil/openpencil-desktop   (containerEnv, REQ-001)
 ```
 
-#### REQ-009 Existing `op` guard
+#### REQ-009 既存の`op`のガード
 
-- Before any download, if `/usr/local/bin/op` exists (as a file or symlink) and is not a symlink whose target is `/usr/local/share/openpencil/op`, the script exits non-zero. The message says another `op` (for example the 1Password CLI) is installed at `/usr/local/bin/op` and that it was not changed.
-- A symlink that already points to `/usr/local/share/openpencil/op` (a rebuild) is allowed and replaced.
+- ダウンロードの前に、`/usr/local/bin/op`が（ファイルまたはシンボリックリンクとして）存在し、かつ`/usr/local/share/openpencil/op`を指すシンボリックリンクでなければ、スクリプトは0以外で終了する。メッセージには、別の`op`（例: 1Password CLI）が`/usr/local/bin/op`にインストールされていることと、それを変更していないことを書く。
+- すでに`/usr/local/share/openpencil/op`を指すシンボリックリンク（再ビルドの場合）は許し、置き換える。
 
-#### REQ-010 Build-time self-check
+#### REQ-010 ビルド時の自己確認
 
-- `ldd /usr/local/share/openpencil/openpencil-desktop` and `ldd /usr/local/share/openpencil/op` must print no line containing `not found`. Otherwise the script exits non-zero and prints those lines.
-- The script runs `/usr/local/bin/op --version`, prints `Installed: <output>`, and exits non-zero with a version mismatch error if the output does not contain `${VERSION}`.
-- The last line the script prints on success is `Done!`.
+- `ldd /usr/local/share/openpencil/openpencil-desktop`と`ldd /usr/local/share/openpencil/op`は、`not found`を含む行を出力してはならない。出力した場合、スクリプトはその行を表示して0以外で終了する。
+- スクリプトは`/usr/local/bin/op --version`を実行して`Installed: <output>`を出力し、その出力に`${VERSION}`が含まれなければ、版の不一致のエラーで0以外で終了する。
+- 成功したときにスクリプトが最後に出力する行は`Done!`。
 
-#### REQ-011 Notes and generated README
+#### REQ-011 NOTESと生成されるREADME
 
-`src/openpencil/NOTES.md` has these short sections:
-- **Which OpenPencil**: ZSeven-W/openpencil with its URL. It is not openpencil.dev (Danila Poyarkov) or the Homebrew core `openpencil` cask.
-- **Requirements**: glibc 2.39+ (for example Ubuntu 24.04, Debian 13), x86_64 or aarch64. Debian 12-based images (for example `node:22-bookworm`) fail at build time with a clear message.
-- **Version**: pinned to 0.8.5 because upstream publishes only prereleases. `latest` is rejected. Each archive is checked against the Release's `SHA256SUMS.txt`.
-- **Headless use**: `op start --headless --file design.op`, then `op status`, `op tools`, `op <tool> key=value`, `op stop`. `OPENPENCIL_DESKTOP_BIN` is preset.
-- **Conflicts**: the install fails if another `/usr/local/bin/op` (for example the 1Password CLI) is present.
-- **Licenses**: the font notices shipped with `openpencil-desktop` are kept in `/usr/local/share/openpencil/font-notices/`.
+`src/openpencil/NOTES.md`は、次の短いセクションを持つ。
+- **Which OpenPencil**: ZSeven-W/openpencilとそのURL。openpencil.dev（Danila Poyarkov）でも、Homebrew coreの`openpencil` caskでもない。
+- **Requirements**: glibc 2.39以降（例: Ubuntu 24.04、Debian 13）、x86_64またはaarch64。Debian 12ベースのイメージ（例: `node:22-bookworm`）は、ビルド時に分かりやすいメッセージを出して失敗する。
+- **Version**: upstreamがprereleaseしか公開しないため、0.8.5に固定する。`latest`は拒否する。各アーカイブはReleaseの`SHA256SUMS.txt`と照合する。
+- **Headless use**: `op start --headless --file design.op`、続けて`op status`、`op tools`、`op <tool> key=value`、`op stop`。`OPENPENCIL_DESKTOP_BIN`は設定済み。
+- **Conflicts**: 別の`/usr/local/bin/op`（例: 1Password CLI）があると、インストールは失敗する。
+- **Licenses**: `openpencil-desktop`に同梱されたフォントの表記は、`/usr/local/share/openpencil/font-notices/`に残す。
 
-`src/openpencil/README.md` is not committed. `release.yaml` generates it.
+`src/openpencil/README.md`はコミットしない。`release.yaml`が生成する。
 
-#### REQ-012 Test scenario
+#### REQ-012 テストシナリオ
 
-`test/openpencil/scenarios.json` has exactly one scenario:
+`test/openpencil/scenarios.json`は、ちょうど1つのシナリオを持つ。
 
 ```json
 {
@@ -160,220 +160,220 @@ OPENPENCIL_DESKTOP_BIN=/usr/local/share/openpencil/openpencil-desktop   (contain
 }
 ```
 
-`test/openpencil/openpencil-test.sh` (`#!/bin/bash`, `set -e`, `source dev-container-features-test-lib`, `check` calls, `reportResults`) checks, each as one `check` call:
-1. `op --version` output contains `0.8.5`.
-2. `OPENPENCIL_DESKTOP_BIN` equals `/usr/local/share/openpencil/openpencil-desktop` and that file is executable.
-3. `ldd` prints no `not found` line for either binary.
-4. `/usr/local/share/openpencil/font-notices/NOTICE.txt` exists.
-5. Headless round trip, run as the scenario's `vscode` user in a directory made with `mktemp -d`, with the fixed port `7391` (the implementer may choose another fixed port if 7391 is taken in CI, and uses the same port for steps a-c):
-   - a. `op --port 7391 start --headless --file "$dir/t.op"` exits 0.
-   - b. `op --port 7391 status` output contains `"running":true`. The exit code alone is not enough, because `op status` exits 0 when no server runs.
-   - c. `op --port 7391 tools` exits 0 and its output contains `"name"`.
-   - d. `op stop` exits 0.
-   The script sets a `trap` that runs `op stop` (ignoring its result) on exit, so a failed check does not leave the server running.
+`test/openpencil/openpencil-test.sh`（`#!/bin/bash`、`set -e`、`source dev-container-features-test-lib`、`check`の呼び出し、`reportResults`）は、次をそれぞれ1回の`check`の呼び出しで確認する。
+1. `op --version`の出力に`0.8.5`が含まれる。
+2. `OPENPENCIL_DESKTOP_BIN`が`/usr/local/share/openpencil/openpencil-desktop`と等しく、そのファイルが実行可能である。
+3. どちらのバイナリでも、`ldd`が`not found`の行を出力しない。
+4. `/usr/local/share/openpencil/font-notices/NOTICE.txt`が存在する。
+5. ヘッドレスの往復。シナリオの`vscode`ユーザーで、`mktemp -d`で作ったディレクトリの中で、固定のポート`7391`を使って実行する（CIで7391が使われている場合、実装者は別の固定ポートを選んでよい。a〜cでは同じポートを使う）。
+   - a. `op --port 7391 start --headless --file "$dir/t.op"`が0で終了する。
+   - b. `op --port 7391 status`の出力に`"running":true`が含まれる。`op status`はサーバーが動いていなくても0で終了するので、終了コードだけでは足りない。
+   - c. `op --port 7391 tools`が0で終了し、出力に`"name"`が含まれる。
+   - d. `op stop`が0で終了する。
+   スクリプトは、終了時に`op stop`を（結果を無視して）実行する`trap`を設定する。確認が失敗しても、サーバーが動いたまま残らないようにするため。
 
-The glibc-too-old path has no scenario: the test library has no expected-failure scenario. It is checked by hand (REQ-013).
+glibcが古すぎる場合の経路にはシナリオが無い。テストライブラリに、失敗を期待するシナリオの仕組みが無いためである。手作業で確認する（REQ-013）。
 
-#### REQ-013 Delivery and verification
+#### REQ-013 納品と検証
 
-- Changed files are exactly: `src/openpencil/devcontainer-feature.json`, `src/openpencil/install.sh` (mode 0755), `src/openpencil/NOTES.md`, `test/openpencil/scenarios.json`, `test/openpencil/openpencil-test.sh`. No other Feature's files change, and this repository's own `.devcontainer.json` does not get the Feature (its glibc is 2.36).
-- One branch and one PR against `main` through the repository's `git-spice-workflow` Skill, with Conventional Commit type and scope `feat(openpencil)`.
-- Before the PR, the implementer runs and records: `bash -n` on both scripts; `shellcheck` on both scripts when it is installed; `jq .` on both JSON files; a manual download of the four Linux assets plus `SHA256SUMS.txt` from the v0.8.5 Release and `sha256sum -c` on them; and the manual glibc-guard check: run `install.sh` as root with `VERSION=0.8.5` in this dev container (Debian 12, glibc 2.36) and confirm it exits non-zero with the REQ-006 message before any download.
-- The scenario test runs only in CI (no Docker in this dev container). The CI `test-scenarios` entry for `openpencil` and the `all-tests` check are the acceptance evidence for REQ-012.
+- 変更するファイルは、ちょうど`src/openpencil/devcontainer-feature.json`、`src/openpencil/install.sh`（mode 0755）、`src/openpencil/NOTES.md`、`test/openpencil/scenarios.json`、`test/openpencil/openpencil-test.sh`とする。ほかのFeatureのファイルは変えない。このリポジトリ自身の`.devcontainer.json`にも、このFeatureを足さない（glibcが2.36のため）。
+- リポジトリの`git-spice-workflow` Skillを通して、1つのブランチと、`main`への1つのPRにする。Conventional Commitのtypeとscopeは`feat(openpencil)`。
+- PRの前に、実装者は次を実行して記録する。両方のスクリプトの`bash -n`。インストールされている場合は、両方のスクリプトの`shellcheck`。両方のJSONファイルの`jq .`。v0.8.5のReleaseからの、Linux用の4つのアセットと`SHA256SUMS.txt`の手作業でのダウンロードと、それらに対する`sha256sum -c`。glibcのガードの手作業での確認（このdev container（Debian 12、glibc 2.36）で、`VERSION=0.8.5`を付けて`install.sh`をrootで実行し、ダウンロードの前にREQ-006のメッセージを出して0以外で終了することを確かめる）。
+- シナリオテストはCIでだけ動く（このdev containerにはDockerが無い）。`openpencil`に対するCIの`test-scenarios`の項目と、`all-tests`のチェックが、REQ-012の受け入れの証拠になる。
 
 #### Coverage
 
-| ID | Requirement | Status |
+| ID | 要件 | Status |
 |----|-------------|--------|
-| REQ-001 | Feature metadata | covered |
-| REQ-002 | Pinned version option | covered |
-| REQ-003 | Download source | covered |
-| REQ-004 | SHA256 verification before unpacking | covered |
-| REQ-005 | Preconditions | covered |
-| REQ-006 | glibc guard | covered |
-| REQ-007 | Runtime libraries | covered |
-| REQ-008 | Install layout and environment | covered |
-| REQ-009 | Existing `op` guard | covered |
-| REQ-010 | Build-time self-check | covered |
-| REQ-011 | Notes and generated README | covered |
-| REQ-012 | Test scenario | covered |
-| REQ-013 | Delivery and verification | covered |
+| REQ-001 | Featureのメタデータ | covered |
+| REQ-002 | 固定した版のオプション | covered |
+| REQ-003 | ダウンロード元 | covered |
+| REQ-004 | 展開前のSHA256の検証 | covered |
+| REQ-005 | 前提条件 | covered |
+| REQ-006 | glibcのガード | covered |
+| REQ-007 | ランタイムライブラリ | covered |
+| REQ-008 | インストール後の配置と環境変数 | covered |
+| REQ-009 | 既存の`op`のガード | covered |
+| REQ-010 | ビルド時の自己確認 | covered |
+| REQ-011 | NOTESと生成されるREADME | covered |
+| REQ-012 | テストシナリオ | covered |
+| REQ-013 | 納品と検証 | covered |
 
 ### Example Mapping
 
-| Rule | Example | Expected result |
+| 規則 | 例 | 期待する結果 |
 |------|---------|-----------------|
-| REQ-002 default version | No options set | Installs 0.8.5; `op --version` prints `{"version":"0.8.5"}` |
-| REQ-002 leading `v` | `version: "v0.8.5"` | Treated as `0.8.5` |
-| REQ-002 `latest` rejected | `version: "latest"` | Build fails before download; message asks for an exact version |
-| REQ-002 malformed | `version: "0.8"` | Build fails before download |
-| REQ-003 unknown tag | `version: "9.9.9"` | `curl -f` gets 404; build fails |
-| REQ-004 checksum mismatch | Archive bytes differ from `SHA256SUMS.txt` | `sha256sum -c` fails; nothing unpacked; build fails |
-| REQ-004 missing line | Asset not listed in `SHA256SUMS.txt` | `Checksum not found for <asset>`; build fails |
-| REQ-005 arch | `uname -m` = `arm64` | Downloads the `aarch64` assets |
-| REQ-005 arch | `uname -m` = `riscv64` | Build fails naming `riscv64` |
-| REQ-006 old glibc | Debian 12 (glibc 2.36) | Build fails before download with the REQ-006 message showing `glibc 2.36` |
-| REQ-006 non-glibc | Alpine (musl, `getconf GNU_LIBC_VERSION` fails) | Build fails with `found: unknown` |
-| REQ-006 OK | `base:ubuntu` (Ubuntu 24.04, glibc 2.39) | Guard passes |
-| REQ-009 1Password `op` present | `/usr/local/bin/op` is a regular file | Build fails; the file is unchanged |
-| REQ-009 rebuild | `/usr/local/bin/op` -> `/usr/local/share/openpencil/op` | Allowed; link recreated |
-| REQ-008 version change | Rebuild with another valid version | `/usr/local/share/openpencil/` replaced as a whole |
-| REQ-010 missing library | Base without apt and without libfontconfig | `ldd` shows `not found`; build fails listing it |
-| REQ-012 status check | Server not running | `op --port 7391 status` prints `{"running":false}` with exit 0; the check fails because `"running":true` is absent |
+| REQ-002 既定の版 | オプションを設定しない | 0.8.5をインストールする。`op --version`は`{"version":"0.8.5"}`を出力する |
+| REQ-002 先頭の`v` | `version: "v0.8.5"` | `0.8.5`として扱う |
+| REQ-002 `latest`の拒否 | `version: "latest"` | ダウンロードの前にビルドが失敗する。メッセージは正確な版を求める |
+| REQ-002 形式の誤り | `version: "0.8"` | ダウンロードの前にビルドが失敗する |
+| REQ-003 存在しないタグ | `version: "9.9.9"` | `curl -f`が404を受け取り、ビルドが失敗する |
+| REQ-004 チェックサムの不一致 | アーカイブのバイト列が`SHA256SUMS.txt`と異なる | `sha256sum -c`が失敗する。何も展開されず、ビルドが失敗する |
+| REQ-004 行が無い | アセットが`SHA256SUMS.txt`に載っていない | `Checksum not found for <asset>`を出し、ビルドが失敗する |
+| REQ-005 アーキテクチャ | `uname -m` = `arm64` | `aarch64`のアセットをダウンロードする |
+| REQ-005 アーキテクチャ | `uname -m` = `riscv64` | `riscv64`の名前を挙げてビルドが失敗する |
+| REQ-006 古いglibc | Debian 12（glibc 2.36） | ダウンロードの前に、`glibc 2.36`を示すREQ-006のメッセージを出してビルドが失敗する |
+| REQ-006 glibc以外 | Alpine（musl。`getconf GNU_LIBC_VERSION`が失敗する） | `found: unknown`を出してビルドが失敗する |
+| REQ-006 OK | `base:ubuntu`（Ubuntu 24.04、glibc 2.39） | ガードを通過する |
+| REQ-009 1Passwordの`op`がある | `/usr/local/bin/op`が通常のファイル | ビルドが失敗する。ファイルは変わらない |
+| REQ-009 再ビルド | `/usr/local/bin/op` -> `/usr/local/share/openpencil/op` | 許す。リンクを作り直す |
+| REQ-008 版の変更 | 別の有効な版で再ビルドする | `/usr/local/share/openpencil/`を丸ごと置き換える |
+| REQ-010 ライブラリの不足 | aptもlibfontconfigも無いベース | `ldd`が`not found`を示す。それを列挙してビルドが失敗する |
+| REQ-012 statusの確認 | サーバーが動いていない | `op --port 7391 status`は`{"running":false}`を出力して0で終了する。`"running":true`が無いので確認は失敗する |
 
 ### Acceptance Criteria
 
-| AC | Criterion | Evidence | Requirements |
+| AC | 基準 | 証拠 | 要件 |
 |----|-----------|----------|--------------|
-| AC-1 | `src/openpencil/` contains `devcontainer-feature.json` (id `openpencil`, version `1.0.0`, `version` default `0.8.5`, `containerEnv.OPENPENCIL_DESKTOP_BIN`), an executable `install.sh` and `NOTES.md`, and no `README.md`. | PR diff, `jq .`, `git ls-files -s` mode 100755 | REQ-001, REQ-002, REQ-011 |
-| AC-2 | `install.sh` downloads only from `github.com/ZSeven-W/openpencil/releases/download/v<version>/` and checks both archives with `sha256sum -c` against that Release's `SHA256SUMS.txt` before unpacking either. | Code review of `install.sh`; manual `sha256sum -c` of the four assets | REQ-003, REQ-004 |
-| AC-3 | `version` = `latest`, empty or malformed fails the build with the REQ-002 message. The default installs 0.8.5. | Code review; CI scenario (`op --version`) | REQ-002 |
-| AC-4 | On glibc < 2.39 the build fails before any download with the REQ-006 message. | Recorded output of the manual run in this dev container | REQ-005, REQ-006 |
-| AC-5 | On `mcr.microsoft.com/devcontainers/base:ubuntu` the `openpencil-test` scenario passes in CI, including the headless round trip with `"running":true` from `op status`. | CI `test-scenarios` (openpencil) result | REQ-007, REQ-008, REQ-010, REQ-012 |
-| AC-6 | An existing non-OpenPencil `/usr/local/bin/op` is never overwritten. | Code review of the REQ-009 guard (runs before download) | REQ-009 |
-| AC-7 | `NOTES.md` names ZSeven-W, warns about openpencil.dev and the Homebrew core cask, and states the glibc 2.39 requirement and the pinned version. | PR diff | REQ-011 |
-| AC-8 | CI `all-tests` passes, the PR changes only the five listed files, and the PR is created through `git-spice-workflow` with type `feat(openpencil)`. | PR checks and file list | REQ-013 |
+| AC-1 | `src/openpencil/`に、`devcontainer-feature.json`（id `openpencil`、version `1.0.0`、`version`の既定値`0.8.5`、`containerEnv.OPENPENCIL_DESKTOP_BIN`）、実行可能な`install.sh`、`NOTES.md`があり、`README.md`が無い。 | PRのdiff、`jq .`、`git ls-files -s`のmode 100755 | REQ-001, REQ-002, REQ-011 |
+| AC-2 | `install.sh`は`github.com/ZSeven-W/openpencil/releases/download/v<version>/`からだけダウンロードし、どちらのアーカイブも展開する前に、両方をそのReleaseの`SHA256SUMS.txt`と`sha256sum -c`で照合する。 | `install.sh`のコードレビュー、4つのアセットの手作業での`sha256sum -c` | REQ-003, REQ-004 |
+| AC-3 | `version`が`latest`、空、または形式の誤りなら、REQ-002のメッセージを出してビルドが失敗する。既定値では0.8.5をインストールする。 | コードレビュー、CIのシナリオ（`op --version`） | REQ-002 |
+| AC-4 | glibcが2.39未満なら、ダウンロードの前にREQ-006のメッセージを出してビルドが失敗する。 | このdev containerでの手作業の実行の、記録した出力 | REQ-005, REQ-006 |
+| AC-5 | `mcr.microsoft.com/devcontainers/base:ubuntu`で、`openpencil-test`のシナリオがCIで通る。`op status`が`"running":true`を返すヘッドレスの往復を含む。 | CIの`test-scenarios`（openpencil）の結果 | REQ-007, REQ-008, REQ-010, REQ-012 |
+| AC-6 | OpenPencilのものではない既存の`/usr/local/bin/op`を上書きすることはない。 | REQ-009のガードのコードレビュー（ダウンロードの前に動く） | REQ-009 |
+| AC-7 | `NOTES.md`が、ZSeven-Wの名前を挙げ、openpencil.devとHomebrew coreのcaskについて注意し、glibc 2.39の要件と固定した版を書いている。 | PRのdiff | REQ-011 |
+| AC-8 | CIの`all-tests`が通り、PRが列挙した5つのファイルだけを変え、PRが`git-spice-workflow`を通してtype `feat(openpencil)`で作られている。 | PRのチェックとファイルの一覧 | REQ-013 |
 
 ### Out Of Scope
 
-- Publishing the Feature to GHCR. `release.yaml` is `workflow_dispatch` only and a human runs it.
-- Changing tascon-frontend (base image, Feature use, docs). Those are request items 2 and 3.
-- Registering OpenPencil as an MCP server or skill for Claude Code or Codex (`op install`), and any entrypoint or lifecycle hook.
-- Support for glibc older than 2.39: no shim, no build from source.
-- The GUI or live editor (`op start` without `--headless`, `op start --web`), the `.deb` and AppImage packages, the VS Code extension and the AI features.
-- An option to skip `openpencil-desktop`.
-- Adding the Feature to this repository's own `.devcontainer.json`.
-- Committing `src/openpencil/README.md`.
-- Expected SHA256 values written into `install.sh` (design Approach B). See Open Questions.
+- FeatureのGHCRへの公開。`release.yaml`は`workflow_dispatch`だけで動き、人間が実行する。
+- tascon-frontendの変更（ベースイメージ、Featureの利用、docs）。これらは依頼の項目2と3。
+- Claude CodeやCodexのMCPサーバーまたはskillとしてのOpenPencilの登録（`op install`）と、entrypointやライフサイクルのフック。
+- 2.39より古いglibcへの対応。shimもソースからのビルドも行わない。
+- GUIやライブエディター（`--headless`を付けない`op start`、`op start --web`）、`.deb`とAppImageのパッケージ、VS Codeの拡張機能、AI機能。
+- `openpencil-desktop`を省くオプション。
+- このリポジトリ自身の`.devcontainer.json`へのFeatureの追加。
+- `src/openpencil/README.md`のコミット。
+- 期待するSHA256の値を`install.sh`に書き込むこと（設計のApproach B）。Open Questionsを参照。
 
 ### Open Questions
 
-None block planning or implementation. Each has a recorded answer that reviewers can override:
+計画や実装を妨げるものは無い。それぞれに答えを記録してあり、レビュアーはそれを覆せる。
 
-- Q1: Should `install.sh` also hold the four expected SHA256 values (design Approach B) to detect upstream replacing a Release asset together with its `SHA256SUMS.txt` line? Answer for this build: no. The request asks only for SHA256 checking, and Approach A matches the repository's existing pattern. Adopting B later does not change the Feature's interface.
-- Q2: Is port 7391 free in the CI scenario container? Assumed yes (a fresh container with no other services). If it is taken, the implementer picks another fixed port and uses it in steps a-c of REQ-012.
+- Q1: upstreamがReleaseのアセットを`SHA256SUMS.txt`の行ごと差し替えたことを検出するために、`install.sh`にも期待するSHA256の値を4つ持たせるべきか（設計のApproach B）。今回のビルドでの答え: 持たせない。依頼が求めているのはSHA256の確認だけで、Approach Aはリポジトリの既存の形に合う。後からBを採用しても、Featureのインターフェースは変わらない。
+- Q2: CIのシナリオのコンテナで、ポート7391は空いているか。空いていると仮定する（ほかのサービスが無い新しいコンテナのため）。使われていれば、実装者が別の固定ポートを選び、REQ-012のa〜cで使う。
 
 ## Adopted design
 
-## Design candidate: `openpencil` dev container Feature
+## 設計の候補: `openpencil` dev container Feature
 
-- Root bead: df-d38if (superpowers-build). Lane bead: df-jol04. Request: gc-gsid part 1 (df-mu87x).
-- Iteration: 1 (attempt 1). Approval mode: autonomous.
-- Approval status: **approved (autonomous, design-approval lane df-m9j7e, 2026-11-20). See `design-approval.md` next to this file.**
+- Root bead: df-d38if（superpowers-build）。Lane bead: df-jol04。依頼: gc-gsidのパート1（df-mu87x）。
+- Iteration: 1（attempt 1）。承認の方式: 自律。
+- 承認の状態: **承認済み（自律、design-approval lane df-m9j7e、2026-11-20）。このファイルの隣の`design-approval.md`を参照。**
 
 ### Checklist state (Superpowers brainstorming items 1-5)
 
-| # | Item | State |
+| # | 項目 | 状態 |
 |---|------|-------|
-| 1 | Project context inspected | Done. See "Project context". |
-| 2 | Visual companion decision | Not offered: no visual questions (CLI install Feature, no UI). |
-| 3 | Clarifying questions | None needed a human. The request and upstream facts settle every decision; assumptions are listed under "Decisions taken autonomously". |
-| 4 | Approaches with tradeoffs | Done. Three approaches, recommendation A. |
-| 5 | Design in sections | Done. Sections 1-6 below. |
+| 1 | プロジェクトの状況の調査 | 済み。「Project context」を参照。 |
+| 2 | Visual Companionを使うかの判断 | 提案しない。見た目についての問いが無いため（CLIをインストールするFeatureで、UIが無い）。 |
+| 3 | 確認の質問 | 人間に聞く必要のあるものは無い。依頼とupstreamの事実で、すべての決定が定まる。仮定は「Decisions taken autonomously」に列挙する。 |
+| 4 | 複数の案とトレードオフ | 済み。3つの案を挙げ、Aを推奨する。 |
+| 5 | 節に分けた設計 | 済み。下の節1〜6。 |
 
 ### Requested outcome
 
-Request text (human mail gc-wisp-c62lv4, quoted in df-mu87x):
+依頼の本文（人間のメールgc-wisp-c62lv4。df-mu87xに引用されている）:
 
 > OpenPencil を導入する（人の決定）。使うのは ZSeven-W/openpencil（作者 ZSeven-W、https://github.com/ZSeven-W/openpencil）。openpencil.dev（作者 Danila Poyarkov）は同じ名前の別物で、使わない。
 > 1. devcontainer-features に、ZSeven-W/openpencil の op CLI と、ヘッドレスで動かすための openpencil-desktop（Linux 版）を入れる Feature を作る。配布物は ZSeven-W/openpencil の GitHub Releases から取り、SHA256 で確かめる。最新は v0.8.5 で prerelease なので、版を固定する。
 
-The part is done when the Feature's PR is merged into `main`. The tascon-frontend part (request item 2, bead tf-n64tm) then uses the Feature on a glibc 2.39+ base.
+このパートは、FeatureのPRが`main`にマージされた時点で完了する。その後、tascon-frontendのパート（依頼の項目2、bead tf-n64tm）が、glibc 2.39以降のベースでこのFeatureを使う。
 
-In short: add `src/openpencil` and `test/openpencil`. The Feature installs the `op` CLI and the `openpencil-desktop` Linux binary from the ZSeven-W/openpencil v0.8.5 GitHub Release, checks each archive against SHA256, and makes `op start --headless` work without extra setup.
+要するに、`src/openpencil`と`test/openpencil`を足す。このFeatureは、ZSeven-W/openpencil v0.8.5のGitHub Releaseから`op` CLIとLinux用の`openpencil-desktop`バイナリをインストールし、各アーカイブをSHA256で確かめ、追加の設定なしで`op start --headless`が動くようにする。
 
-### Project context (checked 2026-11-20)
+### Project context（2026-11-20に確認）
 
-Repository:
-- Features live in `src/<id>/` (`devcontainer-feature.json`, `install.sh`, optional `NOTES.md`). Tests live in `test/<id>/` (`scenarios.json` plus one `<scenario>.sh` per scenario). CI runs `devcontainer features test -f <id> --skip-autogenerated .`, so only scenarios run. New Features are picked up automatically (the `plan` job lists `src/*/devcontainer-feature.json`).
-- The `README.md` files under `src/<id>/` are generated by `release.yaml` (workflow_dispatch only, run by a human) from the JSON plus `NOTES.md`. Newly added Features (for example `bmad`) do not commit a README.
-- Pattern for binaries from GitHub Releases (`git-spice`, `rtk`, `codebase-memory-mcp`): root check, `curl` presence check, `uname -m` → asset arch (`x86_64`/`aarch64`), download the asset and the release's checksum file into a `mktemp -d` cleaned by `trap`, `grep` the exact line for the asset, run `sha256sum -c`, install with `install -m 0755`, and finish with `echo "Done!"`. Scripts use `set -eu`, tab indentation, and an `err()` helper that prints in red.
-- Test scenarios use `mcr.microsoft.com/devcontainers/base:ubuntu` with `remoteUser: vscode`. That image is Ubuntu 24.04 (glibc 2.39).
-- No Docker in this dev container (Debian 12, glibc 2.36). Scenario tests can only run in CI. The repository's own `.devcontainer.json` must not get this Feature, because its glibc is too old.
+リポジトリ:
+- Featureは`src/<id>/`にある（`devcontainer-feature.json`、`install.sh`、任意の`NOTES.md`）。テストは`test/<id>/`にある（`scenarios.json`と、シナリオごとに1つの`<scenario>.sh`）。CIは`devcontainer features test -f <id> --skip-autogenerated .`を実行するので、動くのはシナリオだけ。新しいFeatureは自動的に対象になる（`plan`ジョブが`src/*/devcontainer-feature.json`を列挙する）。
+- `src/<id>/`の下の`README.md`は、`release.yaml`（workflow_dispatchだけで動き、人間が実行する）が、JSONと`NOTES.md`から生成する。新しく足したFeature（例: `bmad`）はREADMEをコミットしていない。
+- GitHub Releasesのバイナリを扱う形（`git-spice`、`rtk`、`codebase-memory-mcp`）: rootの確認、`curl`の有無の確認、`uname -m` → アセットのアーキテクチャ（`x86_64`/`aarch64`）の対応付け、`trap`で片付ける`mktemp -d`へのアセットとリリースのチェックサムファイルのダウンロード、アセットに該当する行の`grep`、`sha256sum -c`の実行、`install -m 0755`でのインストール、最後に`echo "Done!"`。スクリプトは`set -eu`、タブのインデント、赤で出力するヘルパー`err()`を使う。
+- テストシナリオは、`remoteUser: vscode`で`mcr.microsoft.com/devcontainers/base:ubuntu`を使う。このイメージはUbuntu 24.04（glibc 2.39）。
+- このdev container（Debian 12、glibc 2.36）にはDockerが無い。シナリオテストはCIでしか動かせない。glibcが古すぎるので、リポジトリ自身の`.devcontainer.json`にこのFeatureを足してはならない。
 
-Upstream ZSeven-W/openpencil v0.8.5 (checked against the live Release):
-- Every release v0.8.0 to v0.8.5 is marked prerelease. `GET /releases/latest` therefore has no stable release to return, so the repo's usual `latest` resolution cannot work.
-- Linux assets: `op-cli-linux-{x86_64,aarch64}.tar.gz` (the `op` binary only, about 3.5 MB) and `openpencil-desktop-linux-{x86_64,aarch64}.tar.gz` (the `openpencil-desktop` binary, 162-173 MB unpacked, plus `font-notices/` with OFL texts and NOTICE.txt).
-- `SHA256SUMS.txt` lists every asset in `<64 hex>  <name>` format. All four Linux tarballs verified OK with `sha256sum -c` on 2026-11-20:
+upstreamのZSeven-W/openpencil v0.8.5（公開中のReleaseで確認）:
+- v0.8.0からv0.8.5までのリリースは、すべてprereleaseとされている。そのため`GET /releases/latest`が返せる安定版のリリースが無く、このリポジトリでいつも使う`latest`の解決は機能しない。
+- Linux用のアセット: `op-cli-linux-{x86_64,aarch64}.tar.gz`（`op`のバイナリだけ、約3.5 MB）と`openpencil-desktop-linux-{x86_64,aarch64}.tar.gz`（`openpencil-desktop`のバイナリ、展開後162〜173 MBと、OFLの本文とNOTICE.txtを含む`font-notices/`）。
+- `SHA256SUMS.txt`は、すべてのアセットを`<64 hex>  <name>`の形式で列挙する。2026-11-20に、Linux用の4つのtarballすべてを`sha256sum -c`で検証し、OKだった。
   - `op-cli-linux-aarch64.tar.gz` 47b6a85ae7508bc67c4508636fdb113679836d0be8d06ccea07c90217bffed29
   - `op-cli-linux-x86_64.tar.gz` 5bce59ac406048c08a4fd7f04a5f8761d0a29cfe0d3873743e916e642b4df5e4
   - `openpencil-desktop-linux-aarch64.tar.gz` 3ed57eab1239147ed861cd3f18b4df9fbe0544ae412fc763c41d4a1577c1be58
   - `openpencil-desktop-linux-x86_64.tar.gz` 0e554f611e6406d9819e35e204a640586cf656cb5b4ad051b0a31c2783046b24
-- ELF requirements (from `readelf`, both arches): `op` needs libc, libm, libgcc_s and GLIBC_2.39. `openpencil-desktop` additionally needs libz, libstdc++, libfontconfig and libfreetype, and also GLIBC_2.39.
-- `op` finds the desktop binary like this (`crates/op-cli/src/app_control_cli.rs`, `find_desktop_binary`): it uses `OPENPENCIL_DESKTOP_BIN` if set (and errors if that file is missing); otherwise it looks for `openpencil-desktop` or `OpenPencil` next to `current_exe()`, then `./target/{debug,release}/`.
-- `op --version` exists and prints `{"version":"0.8.5"}` (`version_json()` in `command_helpers.rs`, using `CARGO_PKG_VERSION`; the string is also in the binary). `op start --headless [--file X.op] [--port N]`, `op status` and `op stop` exist (usage.txt).
-- Earlier investigation (tascon-frontend tf-uwqi5.1, tf-uwqi5.2) confirmed `op start --headless` serves MCP over HTTP with 179 tools, writes `.op` files, and can export PNG with `--item`, once glibc 2.39 is available.
-- Name collision: the 1Password CLI also installs a binary named `op`.
+- ELFの要件（`readelf`による。両アーキテクチャ）: `op`はlibc、libm、libgcc_s、GLIBC_2.39を必要とする。`openpencil-desktop`はそれに加えてlibz、libstdc++、libfontconfig、libfreetypeを必要とし、同じくGLIBC_2.39を必要とする。
+- `op`は次のようにデスクトップのバイナリを探す（`crates/op-cli/src/app_control_cli.rs`の`find_desktop_binary`）。`OPENPENCIL_DESKTOP_BIN`が設定されていればそれを使う（そのファイルが無ければエラーにする）。設定されていなければ、`current_exe()`の隣の`openpencil-desktop`または`OpenPencil`を探し、次に`./target/{debug,release}/`を探す。
+- `op --version`があり、`{"version":"0.8.5"}`を出力する（`command_helpers.rs`の`version_json()`が`CARGO_PKG_VERSION`を使う。この文字列はバイナリの中にもある）。`op start --headless [--file X.op] [--port N]`、`op status`、`op stop`がある（usage.txt）。
+- 以前の調査（tascon-frontendのtf-uwqi5.1、tf-uwqi5.2）で、glibc 2.39があれば、`op start --headless`が179個のtoolを持つMCPをHTTPで提供し、`.op`ファイルを書き、`--item`でPNGをエクスポートできることを確認した。
+- 名前の衝突: 1Password CLIも`op`という名前のバイナリをインストールする。
 
 ### Constraints
 
-- Download only from `https://github.com/ZSeven-W/openpencil/releases/download/v<version>/`. Never from openpencil.dev, the Homebrew `openpencil` cask, or the `install-op.sh` curl|bash route.
-- Check every downloaded archive with SHA256 before unpacking it.
-- Pin the version: the default is `0.8.5`, and `latest` is not supported.
-- glibc ≥ 2.39 on the target image, on x86_64 or aarch64 Linux only.
-- Follow the existing Feature script conventions listed above.
+- ダウンロードは`https://github.com/ZSeven-W/openpencil/releases/download/v<version>/`からだけ行う。openpencil.dev、Homebrewの`openpencil` cask、`install-op.sh`のcurl|bashの経路からは決して行わない。
+- ダウンロードしたアーカイブは、すべて展開する前にSHA256で確かめる。
+- 版を固定する。既定値は`0.8.5`で、`latest`には対応しない。
+- 対象のイメージはglibc ≥ 2.39で、x86_64またはaarch64のLinuxだけ。
+- 上に挙げた、既存のFeatureのスクリプトの慣習に従う。
 
 ### Non-goals
 
-- Publishing to GHCR. `release.yaml` is manual and a human runs it.
-- Changing tascon-frontend (its base image, Feature use, docs). That is request items 2 and 3.
-- Registering OpenPencil as an MCP server or skill for Claude Code or Codex (`op install`), and any entrypoint or postStart hook.
-- Support for older glibc: no glibc shim and no build from source.
-- The GUI or live editor (`op start` without `--headless`, `op start --web`), the `.deb`/AppImage packages, the VS Code extension, and the AI features.
-- An option to skip the desktop binary. The request asks for both.
-- Adding the Feature to this repository's own `.devcontainer.json`.
-- Committing `src/openpencil/README.md`. It is generated on release.
+- GHCRへの公開。`release.yaml`は手動で、人間が実行する。
+- tascon-frontendの変更（ベースイメージ、Featureの利用、docs）。これは依頼の項目2と3。
+- Claude CodeやCodexのMCPサーバーまたはskillとしてのOpenPencilの登録（`op install`）と、entrypointやpostStartのフック。
+- 古いglibcへの対応。glibcのshimもソースからのビルドも行わない。
+- GUIやライブエディター（`--headless`を付けない`op start`、`op start --web`）、`.deb`/AppImageのパッケージ、VS Codeの拡張機能、AI機能。
+- デスクトップのバイナリを省くオプション。依頼は両方を求めている。
+- このリポジトリ自身の`.devcontainer.json`へのFeatureの追加。
+- `src/openpencil/README.md`のコミット。リリース時に生成される。
 
 ### Approaches
 
-**A. Version option pinned to 0.8.5 and checked against the release's `SHA256SUMS.txt` (recommended).**
-`install.sh` downloads both tarballs and `SHA256SUMS.txt` from the pinned tag, `grep`s the exact line for each asset, and runs `sha256sum -c`. The `version` option defaults to `0.8.5`. A user can still name another tag, and that tag is checked against its own `SHA256SUMS.txt`.
-- Pros: the same mechanism as git-spice, rtk and codebase-memory-mcp, so reviewers and maintainers already know it. Moving to a new upstream release means changing one default and bumping the Feature version. It meets "SHA256 で確かめる" and "版を固定する".
-- Cons: the checksums come from the same Release as the archives. If the upstream maintainer replaced an asset together with its `SHA256SUMS.txt` line, the check would not catch it. The check guards against corruption and tampering in transit, not against changes to the Release itself.
+**A. `version`オプションを0.8.5に固定し、リリースの`SHA256SUMS.txt`と照合する（推奨）。**
+`install.sh`は、固定したタグから両方のtarballと`SHA256SUMS.txt`をダウンロードし、各アセットに該当する行を`grep`し、`sha256sum -c`を実行する。`version`オプションの既定値は`0.8.5`。利用者は別のタグも指定でき、そのタグはそのタグ自身の`SHA256SUMS.txt`と照合される。
+- 利点: git-spice、rtk、codebase-memory-mcpと同じ仕組みなので、レビュアーとメンテナーがすでに知っている。upstreamの新しいリリースに移るときは、既定値を1つ変えてFeatureのバージョンを上げるだけで済む。「SHA256 で確かめる」と「版を固定する」を満たす。
+- 欠点: チェックサムがアーカイブと同じReleaseから来る。upstreamのメンテナーがアセットを`SHA256SUMS.txt`の行ごと差し替えた場合、この確認では検出できない。この確認が防ぐのは破損と転送中の改ざんで、Release自体の変更ではない。
 
-**B. Expected SHA256 values written into `install.sh`, with the version fixed by an enum.**
-`install.sh` holds a table of the four hashes for 0.8.5 (`version` is `enum: ["0.8.5"]`) and checks against it. This is what upstream's own `install-op.sh` does for `op`.
-- Pros: strongest pinning. A later change to the Release assets fails the build.
-- Cons: every upgrade means copying four hashes by hand. Users cannot pick another version without a new Feature release. It departs from the repo's existing pattern, and a hand-copied hash table is a new kind of thing to review.
+**B. 期待するSHA256の値を`install.sh`に書き込み、版をenumで固定する。**
+`install.sh`が0.8.5の4つのハッシュの表を持ち（`version`は`enum: ["0.8.5"]`）、それと照合する。upstream自身の`install-op.sh`が`op`に対して行っている方法である。
+- 利点: 固定が最も強い。Releaseのアセットが後から変わると、ビルドが失敗する。
+- 欠点: 版を上げるたびに、4つのハッシュを手で写す必要がある。Featureの新しいリリースが無いと、利用者は別の版を選べない。リポジトリの既存の形から外れ、手で写したハッシュの表という新しい種類のレビュー対象が増える。
 
-**C. Install upstream's `.deb` (GUI package) plus `install-op.sh`.**
-- Pros: uses upstream's packaging.
-- Cons: the `.deb` is the desktop GUI app with a dependency closure we do not need, and it is a different artifact from the `openpencil-desktop` headless binary that `op start --headless` was verified with. `install-op.sh` is curl|bash, and it only pins `op`, not the desktop binary. Rejected.
+**C. upstreamの`.deb`（GUIのパッケージ）と`install-op.sh`をインストールする。**
+- 利点: upstreamのパッケージを使う。
+- 欠点: `.deb`はデスクトップのGUIアプリで、必要のない依存関係一式を伴う。また、`op start --headless`の動作を確かめた`openpencil-desktop`のヘッドレスのバイナリとは別の成果物である。`install-op.sh`はcurl|bashで、固定するのは`op`だけで、デスクトップのバイナリは固定しない。却下。
 
-**Recommendation: A.** It satisfies every stated requirement, matches the repository's established pattern, and keeps upgrades to a one-line change. The extra protection of B covers a threat (the upstream maintainer replacing assets) that the request does not mention. Because B can be adopted later without changing the Feature's interface, it is recorded as an option rather than a requirement (see "Unresolved questions").
+**推奨: A。** 書かれた要件をすべて満たし、リポジトリの定着した形に合い、版を上げる作業が1行の変更で済む。Bの追加の保護が対象とする脅威（upstreamのメンテナーによるアセットの差し替え）には、依頼は触れていない。BはFeatureのインターフェースを変えずに後から採用できるので、要件ではなく選択肢として記録する（「Unresolved questions」を参照）。
 
 ### Design
 
-#### 1. Feature metadata — `src/openpencil/devcontainer-feature.json`
+#### 1. Featureのメタデータ — `src/openpencil/devcontainer-feature.json`
 
-- `id: "openpencil"`, `version: "1.0.0"`, `name: "OpenPencil (ZSeven-W)"`.
-- `description`: installs the ZSeven-W/openpencil `op` CLI and the headless `openpencil-desktop` binary from GitHub Releases. It states that glibc 2.39+ is required and that this is not openpencil.dev.
-- `documentationURL`, `licenseURL` follow the other Features (`.../tree/main/src/openpencil`, `.../blob/main/LICENSE`).
-- `options.version`: `type: string`, `default: "0.8.5"`, `proposals: ["0.8.5"]`, description "Exact ZSeven-W/openpencil release version (e.g. '0.8.5'). 'latest' is not supported: upstream publishes only prereleases."
-- `containerEnv`: `OPENPENCIL_DESKTOP_BIN=/usr/local/share/openpencil/openpencil-desktop`, so `op start --headless` finds the binary without depending on how `current_exe()` resolves symlinks.
-- `installsAfter`: `ghcr.io/devcontainers/features/common-utils`.
-- No `entrypoint`, `mounts` or lifecycle commands.
+- `id: "openpencil"`、`version: "1.0.0"`、`name: "OpenPencil (ZSeven-W)"`。
+- `description`: ZSeven-W/openpencilの`op` CLIとヘッドレスの`openpencil-desktop`バイナリをGitHub Releasesからインストールする。glibc 2.39以降が必要なことと、openpencil.devではないことを書く。
+- `documentationURL`、`licenseURL`はほかのFeatureに合わせる（`.../tree/main/src/openpencil`、`.../blob/main/LICENSE`）。
+- `options.version`: `type: string`、`default: "0.8.5"`、`proposals: ["0.8.5"]`、descriptionは"Exact ZSeven-W/openpencil release version (e.g. '0.8.5'). 'latest' is not supported: upstream publishes only prereleases."
+- `containerEnv`: `OPENPENCIL_DESKTOP_BIN=/usr/local/share/openpencil/openpencil-desktop`。`current_exe()`がシンボリックリンクをどう解決するかに左右されずに、`op start --headless`がバイナリを見つけられるようにする。
+- `installsAfter`: `ghcr.io/devcontainers/features/common-utils`。
+- `entrypoint`、`mounts`、ライフサイクルコマンドは置かない。
 
-#### 2. Install script — `src/openpencil/install.sh`
+#### 2. インストールスクリプト — `src/openpencil/install.sh`
 
-These steps run in order. Any failure exits non-zero through `err()` with a message that names the problem.
+次のステップを順に実行する。失敗したら、問題を示すメッセージを`err()`で出し、0以外で終了する。
 
-1. Read `VERSION` (default `0.8.5`) and remove one leading `v`. If the value is `latest`, empty, or not of the form `[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?`, exit with an error that says upstream ships only prereleases and an exact version is needed.
-2. Check that the script runs as root (the same message block as the other Features) and that `curl` is present.
-3. Map `uname -m`: `x86_64` → `x86_64`, `aarch64|arm64` → `aarch64`. Anything else is an error.
-4. Check glibc. Read `getconf GNU_LIBC_VERSION` (expected `glibc X.Y`). If the command fails or the output does not start with `glibc` (musl/Alpine), or `X.Y` is older than 2.39 (compared with `sort -V`), exit with: "OpenPencil <ver> requires glibc 2.39 or later (found: …). Use a base image such as Ubuntu 24.04 or Debian 13." This runs before any download.
-5. Runtime libraries. If `apt-get` exists, run `apt-get update` and `apt-get install -y --no-install-recommends libfontconfig1 libfreetype6 zlib1g libstdc++6 ca-certificates`, then `rm -rf /var/lib/apt/lists/*`. If `apt-get` is missing, skip the install and rely on step 9 to catch missing libraries.
-6. Name collision check. If `/usr/local/bin/op` exists and is not a symlink to `/usr/local/share/openpencil/op`, exit with an error that says another `op` (for example the 1Password CLI) is installed. Do not overwrite it.
-7. Download into `tmp_dir="$(mktemp -d)"` (`trap 'rm -rf "${tmp_dir}"' EXIT`) from `https://github.com/ZSeven-W/openpencil/releases/download/v${VERSION}/`:
-   `op-cli-linux-${arch}.tar.gz`, `openpencil-desktop-linux-${arch}.tar.gz`, `SHA256SUMS.txt`.
-   For each archive, take the line with `grep -E "^[[:xdigit:]]{64}[[:space:]]+\\*?${asset//./\\.}$"`. Exit with "Checksum not found for <asset>" if there is none, then pipe it to `(cd "${tmp_dir}" && sha256sum -c -)`. No archive is unpacked before both checks pass.
-8. Install. Unpack both archives into `${tmp_dir}/extract`. Replace `/usr/local/share/openpencil/` as a whole (`rm -rf`, then `mkdir -p`) so a rebuild with another version leaves no stale files. Install `op` and `openpencil-desktop` there with `install -m 0755`, copy `font-notices/` there unchanged to keep the OFL notices, and `ln -sfn /usr/local/share/openpencil/op /usr/local/bin/op`. If either expected file is missing from its archive, exit with an error.
-9. Self-check at build time:
-   - `ldd /usr/local/share/openpencil/openpencil-desktop` and `ldd …/op` must contain no `not found` line. Otherwise exit, listing the missing libraries.
-   - Run `/usr/local/bin/op --version` and print `Installed: <output>`. The output must contain `${VERSION}`; otherwise exit with a version mismatch error.
+1. `VERSION`（既定値`0.8.5`）を読み、先頭の`v`を1つ取り除く。値が`latest`か空である場合、または`[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?`の形でない場合は、upstreamがprereleaseしか出しておらず正確な版が必要なことを伝えるエラーで終了する。
+2. スクリプトがrootで動いていること（ほかのFeatureと同じメッセージのブロック）と、`curl`があることを確認する。
+3. `uname -m`を対応付ける: `x86_64` → `x86_64`、`aarch64|arm64` → `aarch64`。それ以外はエラー。
+4. glibcを確認する。`getconf GNU_LIBC_VERSION`を読む（期待する形は`glibc X.Y`）。コマンドが失敗した場合、出力が`glibc`で始まらない場合（musl/Alpine）、または`X.Y`が2.39より古い場合（`sort -V`で比較）は、"OpenPencil <ver> requires glibc 2.39 or later (found: …). Use a base image such as Ubuntu 24.04 or Debian 13."を出して終了する。これはダウンロードの前に行う。
+5. ランタイムライブラリ。`apt-get`があれば、`apt-get update`と`apt-get install -y --no-install-recommends libfontconfig1 libfreetype6 zlib1g libstdc++6 ca-certificates`を実行し、続けて`rm -rf /var/lib/apt/lists/*`を実行する。`apt-get`が無ければインストールを飛ばし、足りないライブラリの検出はステップ9に任せる。
+6. 名前の衝突の確認。`/usr/local/bin/op`があり、`/usr/local/share/openpencil/op`へのシンボリックリンクでなければ、別の`op`（例: 1Password CLI）がインストールされていることを伝えるエラーで終了する。上書きはしない。
+7. `https://github.com/ZSeven-W/openpencil/releases/download/v${VERSION}/`から、`tmp_dir="$(mktemp -d)"`（`trap 'rm -rf "${tmp_dir}"' EXIT`）に次をダウンロードする。
+   `op-cli-linux-${arch}.tar.gz`、`openpencil-desktop-linux-${arch}.tar.gz`、`SHA256SUMS.txt`。
+   各アーカイブについて、`grep -E "^[[:xdigit:]]{64}[[:space:]]+\\*?${asset//./\\.}$"`で行を取り出す。無ければ"Checksum not found for <asset>"を出して終了し、あれば`(cd "${tmp_dir}" && sha256sum -c -)`にパイプで渡す。両方の確認が通るまで、どのアーカイブも展開しない。
+8. インストール。両方のアーカイブを`${tmp_dir}/extract`に展開する。別の版で再ビルドしたときに古いファイルが残らないように、`/usr/local/share/openpencil/`を丸ごと置き換える（`rm -rf`、続けて`mkdir -p`）。`op`と`openpencil-desktop`を`install -m 0755`でそこにインストールし、OFLの表記を残すために`font-notices/`をそのままそこにコピーし、`ln -sfn /usr/local/share/openpencil/op /usr/local/bin/op`を実行する。期待するファイルのどちらかがアーカイブに無ければ、エラーで終了する。
+9. ビルド時の自己確認:
+   - `ldd /usr/local/share/openpencil/openpencil-desktop`と`ldd …/op`に`not found`の行が含まれてはならない。含まれる場合は、足りないライブラリを列挙して終了する。
+   - `/usr/local/bin/op --version`を実行し、`Installed: <output>`を出力する。出力には`${VERSION}`が含まれなければならない。含まれなければ、版の不一致のエラーで終了する。
 10. `echo "Done!"`.
 
-Layout after install:
+インストール後の配置:
 ```
 /usr/local/bin/op -> /usr/local/share/openpencil/op
 /usr/local/share/openpencil/op
@@ -382,17 +382,17 @@ Layout after install:
 ENV OPENPENCIL_DESKTOP_BIN=/usr/local/share/openpencil/openpencil-desktop
 ```
 
-#### 3. Notes — `src/openpencil/NOTES.md`
+#### 3. NOTES — `src/openpencil/NOTES.md`
 
-These are short sections. The generated README includes them.
-- **Which OpenPencil**: this is ZSeven-W/openpencil (https://github.com/ZSeven-W/openpencil). It is not openpencil.dev (Danila Poyarkov) or the Homebrew core `openpencil` cask, which are different projects with the same name.
-- **Requirements**: glibc 2.39+ (for example Ubuntu 24.04, Debian 13), x86_64 or aarch64. Debian 12-based images (for example `node:22-bookworm`) fail at build time with a clear message.
-- **Version**: pinned to 0.8.5 because upstream publishes only prereleases. `latest` is not accepted. Each archive is checked against the Release's `SHA256SUMS.txt`.
-- **Headless use**: `op start --headless --file design.op` then `op status`, `op tools`, `op <tool> key=value`, `op stop`. `OPENPENCIL_DESKTOP_BIN` is preset.
-- **Conflicts**: the install fails if another `/usr/local/bin/op` (for example the 1Password CLI) is present.
-- **Licenses**: the font notices shipped with `openpencil-desktop` are kept in `/usr/local/share/openpencil/font-notices/`.
+短いセクションで構成する。生成されるREADMEに取り込まれる。
+- **Which OpenPencil**: これはZSeven-W/openpencil（https://github.com/ZSeven-W/openpencil）である。openpencil.dev（Danila Poyarkov）でも、Homebrew coreの`openpencil` caskでもない。これらは同じ名前の別のプロジェクトである。
+- **Requirements**: glibc 2.39以降（例: Ubuntu 24.04、Debian 13）、x86_64またはaarch64。Debian 12ベースのイメージ（例: `node:22-bookworm`）は、ビルド時に分かりやすいメッセージを出して失敗する。
+- **Version**: upstreamがprereleaseしか公開しないため、0.8.5に固定する。`latest`は受け付けない。各アーカイブはReleaseの`SHA256SUMS.txt`と照合する。
+- **Headless use**: `op start --headless --file design.op`、続けて`op status`、`op tools`、`op <tool> key=value`、`op stop`。`OPENPENCIL_DESKTOP_BIN`は設定済み。
+- **Conflicts**: 別の`/usr/local/bin/op`（例: 1Password CLI）があると、インストールは失敗する。
+- **Licenses**: `openpencil-desktop`に同梱されたフォントの表記は、`/usr/local/share/openpencil/font-notices/`に残す。
 
-#### 4. Tests — `test/openpencil/`
+#### 4. テスト — `test/openpencil/`
 
 `scenarios.json`:
 ```json
@@ -404,66 +404,66 @@ These are short sections. The generated README includes them.
   }
 }
 ```
-`openpencil-test.sh` (`source dev-container-features-test-lib`, then `check` calls, then `reportResults`):
-- `op` is on PATH and `op --version` contains `0.8.5`.
-- `OPENPENCIL_DESKTOP_BIN` is set to `/usr/local/share/openpencil/openpencil-desktop`, and that file is executable.
-- `ldd` shows no `not found` for either binary.
-- `font-notices/NOTICE.txt` exists.
-- Headless round trip, as the `vscode` user, in a `mktemp -d` directory with a fixed unused port (for example 7391):
-  1. `op start --headless --file "$dir/t.op" --port 7391` succeeds.
-  2. `op status` reports reachable.
-  3. `op tools` lists at least one tool.
-  4. `op stop` succeeds.
-  The script stops the server in a `trap` so a failing check does not leave it running. Each step is one `check` call.
+`openpencil-test.sh`（`source dev-container-features-test-lib`、続けて`check`の呼び出し、続けて`reportResults`）:
+- `op`がPATHにあり、`op --version`に`0.8.5`が含まれる。
+- `OPENPENCIL_DESKTOP_BIN`が`/usr/local/share/openpencil/openpencil-desktop`に設定され、そのファイルが実行可能である。
+- どちらのバイナリでも、`ldd`が`not found`を示さない。
+- `font-notices/NOTICE.txt`が存在する。
+- ヘッドレスの往復。`vscode`ユーザーで、`mktemp -d`のディレクトリの中で、使われていない固定のポート（例: 7391）を使う。
+  1. `op start --headless --file "$dir/t.op" --port 7391`が成功する。
+  2. `op status`が、到達できると報告する。
+  3. `op tools`が、少なくとも1つのtoolを列挙する。
+  4. `op stop`が成功する。
+  スクリプトは`trap`の中でサーバーを止め、確認が失敗してもサーバーが動いたまま残らないようにする。各ステップを1回の`check`の呼び出しにする。
 
-No scenario covers the glibc-too-old failure. The test library has no expected-failure scenario, and the guard is simple. The implementer checks the guard by hand in this dev container (glibc 2.36): run `install.sh` with `VERSION=0.8.5` as root in a throwaway shell, expect the exit message from step 4, and record the output.
+glibcが古すぎる場合の失敗を扱うシナリオは無い。テストライブラリに、失敗を期待するシナリオの仕組みが無く、ガードも単純なためである。実装者が、このdev container（glibc 2.36）でガードを手作業で確認する。使い捨てのシェルで`VERSION=0.8.5`を付けて`install.sh`をrootで実行し、ステップ4の終了メッセージが出ることを確かめ、出力を記録する。
 
-#### 5. Error handling summary
+#### 5. エラー処理のまとめ
 
-| Condition | Result |
+| 条件 | 結果 |
 |-----------|--------|
-| `version` = `latest`, empty, or malformed | Build fails before download; message explains exact versions are required. |
-| Not root, or no `curl` | Build fails (same messages as other Features). |
-| Unsupported arch | Build fails naming `uname -m`. |
-| glibc < 2.39 or non-glibc | Build fails before download, naming the found version. |
-| Another `/usr/local/bin/op` | Build fails, nothing overwritten. |
-| Download 404 (wrong version) | `curl -f` fails the build. |
-| Missing checksum line, or mismatch | Build fails; nothing unpacked. |
-| Missing shared library | Build fails listing the `not found` lines. |
-| `op --version` does not match | Build fails. |
+| `version`が`latest`、空、または形式の誤り | ダウンロードの前にビルドが失敗する。メッセージは、正確な版が必要なことを説明する。 |
+| rootでない、または`curl`が無い | ビルドが失敗する（ほかのFeatureと同じメッセージ）。 |
+| 対応していないアーキテクチャ | `uname -m`の値を挙げてビルドが失敗する。 |
+| glibcが2.39未満、またはglibc以外 | ダウンロードの前に、見つかった版を挙げてビルドが失敗する。 |
+| 別の`/usr/local/bin/op`がある | ビルドが失敗する。何も上書きしない。 |
+| ダウンロードが404（版の誤り） | `curl -f`がビルドを失敗させる。 |
+| チェックサムの行が無い、または不一致 | ビルドが失敗する。何も展開しない。 |
+| 共有ライブラリの不足 | `not found`の行を列挙してビルドが失敗する。 |
+| `op --version`が一致しない | ビルドが失敗する。 |
 
-#### 6. Delivery
+#### 6. 納品
 
-- Files: `src/openpencil/devcontainer-feature.json`, `src/openpencil/install.sh` (executable), `src/openpencil/NOTES.md`, `test/openpencil/scenarios.json`, `test/openpencil/openpencil-test.sh`.
-- One branch and PR against `main` through the repository's `git-spice-workflow` Skill. Conventional Commit type `feat(openpencil)`.
-- Verification before the PR: `bash -n` and `shellcheck` (if available) on both scripts, `jq .` on the JSON files, the manual glibc-guard check above, and a manual download plus `sha256sum -c` of the four assets. The scenario test runs in CI (`test-scenarios` matrix entry `openpencil`). The CI result is the acceptance evidence for the headless round trip.
+- ファイル: `src/openpencil/devcontainer-feature.json`、`src/openpencil/install.sh`（実行可能）、`src/openpencil/NOTES.md`、`test/openpencil/scenarios.json`、`test/openpencil/openpencil-test.sh`。
+- リポジトリの`git-spice-workflow` Skillを通して、1つのブランチと、`main`への1つのPRにする。Conventional Commitのtypeは`feat(openpencil)`。
+- PRの前の検証: 両方のスクリプトの`bash -n`と`shellcheck`（使える場合）、JSONファイルの`jq .`、上に書いたglibcのガードの手作業での確認、4つのアセットの手作業でのダウンロードと`sha256sum -c`。シナリオテストはCIで動く（`test-scenarios`のmatrixの項目`openpencil`）。CIの結果が、ヘッドレスの往復の受け入れの証拠になる。
 
 ### Acceptance criteria
 
-1. `src/openpencil/` contains `devcontainer-feature.json` (id `openpencil`, version `1.0.0`, `version` option default `0.8.5`, `containerEnv.OPENPENCIL_DESKTOP_BIN`), an executable `install.sh`, and `NOTES.md`. There is no committed `README.md`.
-2. `install.sh` downloads only from `github.com/ZSeven-W/openpencil/releases/download/v<version>/`, and checks both archives against that Release's `SHA256SUMS.txt` with `sha256sum -c` before unpacking either.
-3. `version` = `latest` (or empty or malformed) fails the build with a clear message. The default installs 0.8.5.
-4. On glibc < 2.39 the build fails before any download, with the message from design step 4. This is shown by the manual run on this dev container.
-5. On `mcr.microsoft.com/devcontainers/base:ubuntu`, the `openpencil-test` scenario passes in CI: `op --version` shows 0.8.5, `OPENPENCIL_DESKTOP_BIN` points to an executable `openpencil-desktop`, no missing shared libraries, and `op start --headless` → `op status` → `op tools` → `op stop` all succeed.
-6. An existing non-OpenPencil `/usr/local/bin/op` is never overwritten.
-7. `NOTES.md` names ZSeven-W as the author, warns about openpencil.dev and the Homebrew core cask, and states the glibc 2.39 requirement and the pinned version.
-8. The CI `all-tests` check passes, and no other Feature's files change.
+1. `src/openpencil/`に、`devcontainer-feature.json`（id `openpencil`、version `1.0.0`、`version`オプションの既定値`0.8.5`、`containerEnv.OPENPENCIL_DESKTOP_BIN`）、実行可能な`install.sh`、`NOTES.md`がある。コミットされた`README.md`は無い。
+2. `install.sh`は`github.com/ZSeven-W/openpencil/releases/download/v<version>/`からだけダウンロードし、どちらのアーカイブも展開する前に、両方をそのReleaseの`SHA256SUMS.txt`と`sha256sum -c`で照合する。
+3. `version`が`latest`（または空か形式の誤り）なら、分かりやすいメッセージを出してビルドが失敗する。既定値では0.8.5をインストールする。
+4. glibcが2.39未満なら、ダウンロードの前に、設計のステップ4のメッセージを出してビルドが失敗する。これは、このdev containerでの手作業の実行で示す。
+5. `mcr.microsoft.com/devcontainers/base:ubuntu`で、`openpencil-test`のシナリオがCIで通る。`op --version`が0.8.5を示し、`OPENPENCIL_DESKTOP_BIN`が実行可能な`openpencil-desktop`を指し、足りない共有ライブラリが無く、`op start --headless` → `op status` → `op tools` → `op stop`がすべて成功する。
+6. OpenPencilのものではない既存の`/usr/local/bin/op`を上書きすることはない。
+7. `NOTES.md`が、作者としてZSeven-Wの名前を挙げ、openpencil.devとHomebrew coreのcaskについて注意し、glibc 2.39の要件と固定した版を書いている。
+8. CIの`all-tests`のチェックが通り、ほかのFeatureのファイルが変わらない。
 
-### Decisions taken autonomously (assumptions)
+### Decisions taken autonomously（仮定）
 
-- The checksum source is the Release's `SHA256SUMS.txt` (Approach A). The request asks for SHA256 checking without naming a source. Approach A matches the repository's pattern.
-- The `version` option is kept with a pinned default, and `latest` is rejected, rather than removing the option. This is the smallest departure from the other Features while still pinning.
-- No option to skip `openpencil-desktop`, because the request asks for both binaries.
-- Runtime libraries are installed through apt when `apt-get` exists. Bases without apt rely on the `ldd` check.
-- Install location `/usr/local/share/openpencil/` with a `/usr/local/bin/op` symlink and `containerEnv` for the desktop path.
-- The existing-`op` guard fails the build rather than overwriting the other binary.
+- チェックサムの出どころはReleaseの`SHA256SUMS.txt`とする（Approach A）。依頼は、出どころを指定せずにSHA256の確認を求めている。Approach Aはリポジトリの形に合う。
+- `version`オプションは、無くすのではなく、既定値を固定して残し、`latest`を拒否する。版を固定しつつ、ほかのFeatureとの違いが最も小さい。
+- 依頼が両方のバイナリを求めているので、`openpencil-desktop`を省くオプションは設けない。
+- ランタイムライブラリは、`apt-get`があるときにaptでインストールする。aptの無いベースでは`ldd`の確認に頼る。
+- インストール先は`/usr/local/share/openpencil/`とし、`/usr/local/bin/op`のシンボリックリンクと、デスクトップのパスのための`containerEnv`を置く。
+- 既存の`op`のガードは、ほかのバイナリを上書きせず、ビルドを失敗させる。
 
 ### Autonomous approval basis
 
-The request names the source repository, the two artifacts, the version, the checksum requirement and the target repository. Upstream facts (asset names, `SHA256SUMS.txt` format, glibc 2.39, how `op` finds `openpencil-desktop`) were checked against the live v0.8.5 Release and source on 2026-11-20. The repository's Feature conventions settle the remaining structure. No decision left needs a human preference that the request and context do not already settle. The items above are recorded as assumptions that reviewers can override.
+依頼は、元のリポジトリ、2つの成果物、版、チェックサムの要件、対象のリポジトリを指定している。upstreamの事実（アセットの名前、`SHA256SUMS.txt`の形式、glibc 2.39、`op`が`openpencil-desktop`を探す方法）は、2026-11-20に、公開中のv0.8.5のReleaseとソースで確認した。残りの構成は、リポジトリのFeatureの慣習で定まる。依頼と文脈で定まらず、人間の好みを聞く必要のある決定は残っていない。上の項目は、レビュアーが覆せる仮定として記録する。
 
 ### Unresolved questions
 
-None block the work. One is open for review, with no human answer needed to proceed:
-- Should the build also pin the four expected SHA256 values in `install.sh` (Approach B), to detect upstream replacing a Release asset? The current answer is no (Approach A). Adopting B later does not change the Feature's interface.
+作業を妨げるものは無い。1つはレビューに開いているが、進めるのに人間の答えは要らない。
+- upstreamによるReleaseのアセットの差し替えを検出するために、期待するSHA256の値4つも`install.sh`に固定するべきか（Approach B）。今の答えは「しない」（Approach A）。後からBを採用しても、Featureのインターフェースは変わらない。
 
