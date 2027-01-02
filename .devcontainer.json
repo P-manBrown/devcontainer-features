@@ -19,7 +19,10 @@
     "ghcr.io/devcontainers/features/github-cli:1": {},
     "ghcr.io/devcontainers-extra/features/bun:1": {},
     "ghcr.io/P-manBrown/devcontainer-features/claude-code:1": {},
-    "ghcr.io/P-manBrown/devcontainer-features/claude-mem:1": {},
+    "ghcr.io/P-manBrown/devcontainer-features/claude-mem:1": {
+      "ide": "claude-code,codex-cli",
+      "provider": "by-source"
+    },
     "ghcr.io/P-manBrown/devcontainer-features/codex:3": {},
     "ghcr.io/P-manBrown/devcontainer-features/codebase-memory-mcp:2": {
       "autoIndex": true,

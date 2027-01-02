@@ -26,9 +26,9 @@
       "integrity": "sha256:4c967a1c532f9ab494d899683eea695a2c33815ed8f33d7a8a9c7cf20c01d8f8"
     },
     "ghcr.io/P-manBrown/devcontainer-features/claude-mem:1": {
-      "version": "1.0.0",
-      "resolved": "ghcr.io/p-manbrown/devcontainer-features/claude-mem@sha256:01abeec2277f2d4e58eab5eec42bf72f3b398cf32307f4141705b1f24f411bed",
-      "integrity": "sha256:01abeec2277f2d4e58eab5eec42bf72f3b398cf32307f4141705b1f24f411bed"
+      "version": "1.1.0",
+      "resolved": "ghcr.io/p-manbrown/devcontainer-features/claude-mem@sha256:baaf7f3f0026124514c272073ff6c2d28826aba47fb69dfcdf11e25a44b3526c",
+      "integrity": "sha256:baaf7f3f0026124514c272073ff6c2d28826aba47fb69dfcdf11e25a44b3526c"
     },
     "ghcr.io/P-manBrown/devcontainer-features/codebase-memory-mcp:2": {
       "version": "2.0.2",
